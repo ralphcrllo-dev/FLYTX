@@ -24,36 +24,36 @@ export const STACK_CATEGORY_META: Record<StackPlanCategory, StackCategoryMeta> =
     key: "strength_vbt",
     label: "Strength VBT",
     shortLabel: "VBT",
-    color: "#22c55e",
-    bg: "rgba(34, 197, 94, 0.14)",
-    border: "rgba(34, 197, 94, 0.45)",
+    color: "#f5c451",
+    bg: "rgba(245, 196, 81, 0.14)",
+    border: "rgba(245, 196, 81, 0.45)",
     defaultHeavy: true,
   },
   plyo_jump: {
     key: "plyo_jump",
     label: "Plyo / Jump",
     shortLabel: "Plyo",
-    color: "#f97316",
-    bg: "rgba(249, 115, 22, 0.14)",
-    border: "rgba(249, 115, 22, 0.45)",
+    color: "#f55422",
+    bg: "rgba(245, 84, 34, 0.14)",
+    border: "rgba(245, 84, 34, 0.45)",
     defaultHeavy: true,
   },
   sprint_speed: {
     key: "sprint_speed",
     label: "Sprint / Speed",
     shortLabel: "Sprint",
-    color: "#38bdf8",
-    bg: "rgba(56, 189, 248, 0.14)",
-    border: "rgba(56, 189, 248, 0.45)",
+    color: "#38d0f2",
+    bg: "rgba(56, 208, 242, 0.14)",
+    border: "rgba(56, 208, 242, 0.45)",
     defaultHeavy: true,
   },
   game_day: {
     key: "game_day",
     label: "Game Day",
     shortLabel: "Game",
-    color: "#f59e0b",
-    bg: "rgba(245, 158, 11, 0.16)",
-    border: "rgba(245, 158, 11, 0.55)",
+    color: "#f5a623",
+    bg: "rgba(245, 166, 35, 0.16)",
+    border: "rgba(245, 166, 35, 0.55)",
     defaultHeavy: false,
   },
   recovery: {
@@ -540,7 +540,7 @@ export default function TrainingStackCalendar({
           customBlocks: item.customBlocks,
         });
       }
-      setStatusMsg(`Seeded balanced 7-day FA Zone hybrid week starting ${weekStart}.`);
+      setStatusMsg(`Seeded balanced 7-day FLYTX hybrid week starting ${weekStart}.`);
     } finally {
       setBusy(false);
     }
@@ -709,7 +709,7 @@ export default function TrainingStackCalendar({
           <div className="stk-kpi">
             <span>Weekly Compliance</span>
             <strong style={{ color: "var(--fa-green)" }}>
-              {weekCompliancePct !== null ? `${weekCompliancePct}%` : "—"}
+              {weekCompliancePct !== null ? `${weekCompliancePct}%` : "--"}
             </strong>
             <small>{weekDone}/{weekEntries.length} done</small>
           </div>
@@ -866,7 +866,7 @@ export default function TrainingStackCalendar({
                   onChange={(e) => setLowerBodyHeavy(e.target.checked)}
                 />
                 <span>
-                  <strong>Heavy Lower-Body</strong> — flag for Game-Day Auto-Balancer (warns on D or D-1)
+                  <strong>Heavy Lower-Body</strong>: flag for Game-Day Auto-Balancer (warns on D or D-1)
                 </span>
               </label>
             )}
@@ -973,7 +973,7 @@ export default function TrainingStackCalendar({
           <Icon name="calendar" size={28} />
           <h3>No sessions scheduled yet</h3>
           <p className="muted" style={{ maxWidth: "44ch" }}>
-            Load a balanced 7-day hybrid microcycle combining Strength VBT, Sprint Mechanics, Depth Jump RSI, Game Day, and Recovery — or add custom sessions.
+            Load a balanced 7-day hybrid microcycle combining Strength VBT, Sprint Mechanics, Depth Jump RSI, Game Day, and Recovery, or add custom sessions.
           </p>
           <div style={{ display: "flex", gap: "0.55rem", flexWrap: "wrap", justifyContent: "center" }}>
             <button
@@ -982,7 +982,7 @@ export default function TrainingStackCalendar({
               disabled={busy}
               onClick={() => void handleSeedDefaultWeek()}
             >
-              <Icon name="zap" size={14} /> Quick-Seed Default FA Zone Week
+              <Icon name="zap" size={14} /> Quick-Seed Default FLYTX Week
             </button>
             <button
               type="button"
@@ -1028,19 +1028,28 @@ export default function TrainingStackCalendar({
                   {dayItems.map((it) => {
                     const meta = STACK_CATEGORY_META[it.category];
                     return (
-                      <span
+                      <button
                         key={it.id}
+                        type="button"
                         className={`stk-block-chip ${it.completed ? "is-done" : ""}`}
-                        style={{ borderLeftColor: meta.color, background: meta.bg }}
+                        style={{
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: "0.2rem",
+                          border: `1px solid ${meta.border}`,
+                          background: meta.bg,
+                          font: "inherit",
+                          cursor: "pointer",
+                        }}
                         title={`${it.title}${it.completed ? " (Done)" : ""}`}
                         onClick={(e) => {
                           e.stopPropagation();
                           void handleToggleCompleted(it);
                         }}
                       >
-                        {it.completed ? "✓ " : ""}
+                        {it.completed ? <Icon name="check" size={11} /> : null}
                         {meta.shortLabel}
-                      </span>
+                      </button>
                     );
                   })}
                 </div>
@@ -1088,7 +1097,7 @@ export default function TrainingStackCalendar({
                       <article
                         key={item.id}
                         className={`stk-item-card ${item.completed ? "is-done" : ""} ${hasConflict ? "is-conflict" : ""}`}
-                        style={{ borderLeftColor: meta.color }}
+                        style={{ borderColor: meta.border }}
                       >
                         <div className="stk-item-card__top">
                           <span

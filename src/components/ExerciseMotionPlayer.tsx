@@ -1,4 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { EquipmentTrack } from "../../shared/catalog";
+import {
+  EXERCISE_ILLUSTRATION_ATTRIBUTION,
+  resolveExerciseIllustration,
+} from "../data/exerciseIllustrations";
 import type { MotionPattern } from "../data/exercises";
 import { deleteMediaBlobById, getMediaBlobById, saveMediaBlobLocal } from "../db/fazoneDb";
 import { Icon } from "./Icons";
@@ -14,8 +19,16 @@ interface PoseFrame {
   forceRatio: number;
 }
 
+const FRAME_SEQUENCE = [0, 1, 2, 1] as const;
+
+function prefersReducedMotionNow(): boolean {
+  return (
+    typeof window !== "undefined" &&
+    window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true
+  );
+}
+
 function interpolatePose(pattern: MotionPattern, t: number): PoseFrame {
-  // t cycles seamlessly from 0 -> 1
   const wave = Math.sin(t * Math.PI * 2);
   const pulse = (1 - Math.cos(t * Math.PI * 2)) * 0.5;
 
@@ -164,7 +177,6 @@ function interpolatePose(pattern: MotionPattern, t: number): PoseFrame {
     };
   }
 
-  // Default squat_drive
   return {
     hipX: 110,
     hipY: 116 + (1 - pulse) * 32,
@@ -182,24 +194,51 @@ export default function ExerciseMotionPlayer({
   title,
   pattern,
   profileId,
+  equipmentTrack,
+  compact = false,
 }: {
   exerciseId: string;
   title: string;
   pattern: MotionPattern;
-  profileId: string;
+  profileId?: string;
+  equipmentTrack?: EquipmentTrack;
+  compact?: boolean;
 }) {
-  const [playing, setPlaying] = useState(true);
+  const illustration = useMemo(
+    () => resolveExerciseIllustration(exerciseId, equipmentTrack),
+    [exerciseId, equipmentTrack]
+  );
+
+  const [imgFailed, setImgFailed] = useState(false);
+  const canShowIllustration = Boolean(illustration && !imgFailed);
+
+  const [playing, setPlaying] = useState(() => !prefersReducedMotionNow());
   const [slowMo, setSlowMo] = useState(false);
   const [phaseTick, setPhaseTick] = useState(0);
-  const [viewMode, setViewMode] = useState<"vector" | "clip">("vector");
+  const [seqIndex, setSeqIndex] = useState(() => (prefersReducedMotionNow() ? 1 : 0));
+  const [viewMode, setViewMode] = useState<"illustration" | "vector" | "clip">(() =>
+    illustration ? "illustration" : "vector"
+  );
   const [clipUrl, setClipUrl] = useState<string | null>(null);
   const [clipHint, setClipHint] = useState<string | null>(null);
   const rafRef = useRef<number | null>(null);
   const lastMsRef = useRef<number>(0);
 
-  const clipKey = `exclip-${profileId}-${exerciseId}`;
+  const clipKey = profileId ? `exclip-${profileId}-${exerciseId}` : null;
 
   useEffect(() => {
+    setImgFailed(false);
+    setViewMode((prev) => {
+      if (prev === "clip" && clipUrl) return prev;
+      return illustration ? "illustration" : "vector";
+    });
+  }, [exerciseId, equipmentTrack, illustration, clipUrl]);
+
+  useEffect(() => {
+    if (!clipKey) {
+      setClipUrl(null);
+      return;
+    }
     let active = true;
     let objectUrl: string | null = null;
     getMediaBlobById(clipKey)
@@ -210,7 +249,7 @@ export default function ExerciseMotionPlayer({
           setClipUrl(objectUrl);
         } else {
           setClipUrl(null);
-          setViewMode("vector");
+          setViewMode((prev) => (prev === "clip" ? (illustration ? "illustration" : "vector") : prev));
         }
       })
       .catch(() => {});
@@ -219,8 +258,19 @@ export default function ExerciseMotionPlayer({
       active = false;
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [clipKey]);
+  }, [clipKey, illustration]);
 
+  // 3-frame SVG illustration playback loop (1 -> 2 -> 3 -> 2)
+  useEffect(() => {
+    if (!playing || viewMode !== "illustration" || !canShowIllustration) return;
+    const intervalMs = slowMo ? 1300 : 650;
+    const id = window.setInterval(() => {
+      setSeqIndex((prev) => (prev + 1) % FRAME_SEQUENCE.length);
+    }, intervalMs);
+    return () => window.clearInterval(id);
+  }, [playing, slowMo, viewMode, canShowIllustration]);
+
+  // Native biomechanical vector playback loop
   useEffect(() => {
     if (!playing || viewMode !== "vector") return;
     lastMsRef.current = performance.now();
@@ -242,7 +292,7 @@ export default function ExerciseMotionPlayer({
   const handleAttachVideo = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = "";
-    if (!file) return;
+    if (!file || !clipKey || !profileId) return;
     if (file.size > 45 * 1024 * 1024) {
       setClipHint("Keep local clip under 45 MB for fast offline playback.");
       return;
@@ -265,12 +315,16 @@ export default function ExerciseMotionPlayer({
   };
 
   const handleRemoveClip = async () => {
+    if (!clipKey) return;
     await deleteMediaBlobById(clipKey);
     if (clipUrl) URL.revokeObjectURL(clipUrl);
     setClipUrl(null);
-    setViewMode("vector");
+    setViewMode(canShowIllustration ? "illustration" : "vector");
     setClipHint(null);
   };
+
+  const activeFrameIndex = FRAME_SEQUENCE[seqIndex] ?? 0;
+  const activeFrameSrc = illustration?.meta.frames[activeFrameIndex] ?? null;
 
   const pose = interpolatePose(pattern, phaseTick);
   const floorY = 192;
@@ -298,36 +352,58 @@ export default function ExerciseMotionPlayer({
 
   const phaseColor =
     pose.phase === "Drive" || pose.phase === "Flight"
-      ? "#22c55e"
+      ? "#f55422"
       : pose.phase === "Amortization"
-        ? "#f59e0b"
-        : "#60a5fa";
+        ? "#f5a623"
+        : "#38d0f2";
+
+  const subtitleText =
+    viewMode === "clip"
+      ? "Your Offline Clip"
+      : viewMode === "illustration" && illustration
+        ? `3-Frame Sequence: ${illustration.meta.title}`
+        : "60fps Biomechanical Loop";
 
   return (
-    <div className="motion-player">
+    <div className={`motion-player ${compact ? "motion-player--compact" : ""}`}>
       <div className="motion-player__head">
         <div>
           <strong className="motion-player__title">{title}</strong>
           <span className="muted" style={{ display: "block", fontSize: "0.78rem" }}>
-            {viewMode === "clip" ? "Your Offline Clip" : "60fps Biomechanical Loop"}
+            {subtitleText}
           </span>
         </div>
-        {clipUrl && (
-          <div className="motion-player__tabs">
+
+        {(canShowIllustration || clipUrl) && (
+          <div className="motion-player__tabs" role="group" aria-label="Exercise preview mode">
+            {canShowIllustration && (
+              <button
+                type="button"
+                className={`mini-pill ${viewMode === "illustration" ? "is-active" : ""}`}
+                aria-pressed={viewMode === "illustration"}
+                onClick={() => setViewMode("illustration")}
+              >
+                Illustration
+              </button>
+            )}
             <button
               type="button"
               className={`mini-pill ${viewMode === "vector" ? "is-active" : ""}`}
+              aria-pressed={viewMode === "vector"}
               onClick={() => setViewMode("vector")}
             >
-              Motion Loop
+              Vector
             </button>
-            <button
-              type="button"
-              className={`mini-pill ${viewMode === "clip" ? "is-active" : ""}`}
-              onClick={() => setViewMode("clip")}
-            >
-              My Video
-            </button>
+            {clipUrl && (
+              <button
+                type="button"
+                className={`mini-pill ${viewMode === "clip" ? "is-active" : ""}`}
+                aria-pressed={viewMode === "clip"}
+                onClick={() => setViewMode("clip")}
+              >
+                My Video
+              </button>
+            )}
           </div>
         )}
       </div>
@@ -339,6 +415,24 @@ export default function ExerciseMotionPlayer({
             Remove local clip
           </button>
         </div>
+      ) : viewMode === "illustration" && canShowIllustration && activeFrameSrc && illustration ? (
+        <div className="motion-player__canvas motion-player__canvas--svg">
+          <div className="motion-player__frame-badge" aria-hidden="true">
+            FRAME {activeFrameIndex + 1} / 3
+          </div>
+          <img
+            src={activeFrameSrc}
+            alt={`${title} exercise pose frame ${activeFrameIndex + 1} of 3`}
+            width={512}
+            height={512}
+            decoding="async"
+            className="exercise-svg-frame"
+            onError={() => {
+              setImgFailed(true);
+              setViewMode("vector");
+            }}
+          />
+        </div>
       ) : (
         <div className="motion-player__canvas">
           <svg
@@ -348,13 +442,12 @@ export default function ExerciseMotionPlayer({
             aria-label={`Animated jump mechanics guide for ${title}`}
           >
             <defs>
-              <linearGradient id="forceGrad" x1="0" y1="1" x2="0" y2="0">
-                <stop offset="0%" stopColor="#22c55e" stopOpacity="0.1" />
-                <stop offset="100%" stopColor="#22c55e" stopOpacity="0.95" />
+              <linearGradient id={`forceGrad-${exerciseId}`} x1="0" y1="1" x2="0" y2="0">
+                <stop offset="0%" stopColor="#f55422" stopOpacity="0.1" />
+                <stop offset="100%" stopColor="#f55422" stopOpacity="0.95" />
               </linearGradient>
             </defs>
 
-            {/* Court Calibration Grid */}
             <g stroke="rgba(255,255,255,0.06)" strokeWidth="1">
               <line x1="20" y1="52" x2="220" y2="52" />
               <line x1="20" y1="98" x2="220" y2="98" />
@@ -363,7 +456,6 @@ export default function ExerciseMotionPlayer({
               <line x1="155" y1="24" x2="155" y2="195" />
             </g>
 
-            {/* Ground Force Plate */}
             <line x1="28" y1={floorY} x2="212" y2={floorY} stroke="rgba(255,255,255,0.22)" strokeWidth="2" strokeLinecap="round" />
             <rect
               x="86"
@@ -375,7 +467,6 @@ export default function ExerciseMotionPlayer({
               opacity={0.35 + pose.forceRatio * 0.55}
             />
 
-            {/* Vertical Force Vector Bar */}
             <g transform="translate(196, 188)">
               <rect x="0" y="-110" width="8" height="110" rx="4" fill="rgba(255,255,255,0.07)" />
               <rect
@@ -384,68 +475,54 @@ export default function ExerciseMotionPlayer({
                 width="8"
                 height={Math.round(pose.forceRatio * 110)}
                 rx="4"
-                fill="url(#forceGrad)"
+                fill={`url(#forceGrad-${exerciseId})`}
               />
-              <text x="4" y="14" textAnchor="middle" fill="#9ba399" fontSize="8" fontFamily="monospace">
+              <text x="4" y="14" textAnchor="middle" fill="#8f9bb0" fontSize="8" fontFamily="monospace">
                 GRF
               </text>
             </g>
 
-            {/* Skeleton Segments */}
             {pattern === "core_brace" ? (
-              <g stroke="#e6eee4" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" fill="none">
+              <g stroke="#f4f6fa" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" fill="none">
                 <line x1="62" y1="168" x2="112" y2="168" />
                 <line x1="112" y1="168" x2={138} y2={145 - pose.ankleLift * 0.3} />
                 <line x1="138" y1={145 - pose.ankleLift * 0.3} x2={166} y2={150 - pose.ankleLift * 0.4} />
                 <line x1="68" y1="166" x2={52} y2={136} />
-                <circle cx="52" cy="158" r="10" fill="#181b17" stroke="#22c55e" strokeWidth="2.5" />
+                <circle cx="52" cy="158" r="10" fill="#141925" stroke="#38d0f2" strokeWidth="2.5" />
               </g>
             ) : (
               <g strokeLinecap="round" strokeLinejoin="round" fill="none">
-                {/* Back Shadow Leg */}
                 <polyline
                   points={`${hipX - 4},${hipY + 2} ${kneeX - 5},${kneeY + 2} ${ankleX - 6},${ankleY}`}
                   stroke="rgba(255,255,255,0.28)"
                   strokeWidth="5"
                 />
-                {/* Primary Drive Leg */}
                 <polyline
                   points={`${hipX},${hipY} ${kneeX},${kneeY} ${ankleX},${ankleY}`}
-                  stroke="#f4f8f3"
+                  stroke="#f4f6fa"
                   strokeWidth="6.5"
                 />
-                {/* Foot */}
-                <line x1={ankleX - 2} y1={ankleY} x2={ankleX + 16} y2={ankleY} stroke="#f4f8f3" strokeWidth="5.5" />
-
-                {/* Torso */}
-                <line x1={hipX} y1={hipY} x2={shoulderX} y2={shoulderY} stroke="#f4f8f3" strokeWidth="7" />
-
-                {/* Arm Whip */}
+                <line x1={ankleX - 2} y1={ankleY} x2={ankleX + 16} y2={ankleY} stroke="#f4f6fa" strokeWidth="5.5" />
+                <line x1={hipX} y1={hipY} x2={shoulderX} y2={shoulderY} stroke="#f4f6fa" strokeWidth="7" />
                 <line x1={shoulderX} y1={shoulderY} x2={handX} y2={handY} stroke={phaseColor} strokeWidth="4.5" />
                 <circle cx={handX} cy={handY} r="3.5" fill={phaseColor} />
-
-                {/* Head */}
-                <circle cx={headX} cy={headY} r="10.5" fill="#151814" stroke="#f4f8f3" strokeWidth="2.5" />
-
-                {/* Active Joint Nodes */}
-                <circle cx={hipX} cy={hipY} r="4.5" fill="#22c55e" />
+                <circle cx={headX} cy={headY} r="10.5" fill="#0d111b" stroke="#f4f6fa" strokeWidth="2.5" />
+                <circle cx={hipX} cy={hipY} r="4.5" fill="#f55422" />
                 <circle cx={kneeX} cy={kneeY} r="4.5" fill={phaseColor} />
-                <circle cx={ankleX} cy={ankleY} r="4" fill="#22c55e" />
+                <circle cx={ankleX} cy={ankleY} r="4" fill="#38d0f2" />
               </g>
             )}
 
-            {/* Telemetry Readout Inside Frame */}
             <g fontFamily="JetBrains Mono, monospace">
-              <rect x="14" y="14" width="110" height="22" rx="11" fill="rgba(20,23,18,0.88)" stroke="rgba(255,255,255,0.12)" />
+              <rect x="14" y="14" width="110" height="22" rx="11" fill="rgba(20,25,37,0.88)" stroke="rgba(255,255,255,0.12)" />
               <circle cx="26" cy="25" r="3.5" fill={phaseColor} />
-              <text x="35" y="28" fill="#f4f7f2" fontSize="9.5" fontWeight="700">
+              <text x="35" y="28" fill="#f4f6fa" fontSize="9.5" fontWeight="700">
                 {pose.phase.toUpperCase()}
               </text>
-
-              <text x="14" y="54" fill="#9ba399" fontSize="9">
+              <text x="14" y="54" fill="#8f9bb0" fontSize="9">
                 KNEE: {Math.round(pose.kneeFlexDeg)} deg
               </text>
-              <text x="14" y="68" fill="#9ba399" fontSize="9">
+              <text x="14" y="68" fill="#8f9bb0" fontSize="9">
                 HIP : {Math.round(pose.hipHingeDeg)} deg
               </text>
             </g>
@@ -454,8 +531,8 @@ export default function ExerciseMotionPlayer({
       )}
 
       <div className="motion-player__controls">
-        {viewMode === "vector" && (
-          <div style={{ display: "flex", gap: "0.45rem", flexWrap: "wrap" }}>
+        {viewMode !== "clip" && (
+          <div style={{ display: "flex", gap: "0.4rem", flexWrap: "wrap", alignItems: "center" }}>
             <button
               type="button"
               className="mini-pill"
@@ -467,24 +544,81 @@ export default function ExerciseMotionPlayer({
             <button
               type="button"
               className={`mini-pill ${slowMo ? "is-active" : ""}`}
+              aria-pressed={slowMo}
               onClick={() => setSlowMo((s) => !s)}
             >
               0.5x Slow
             </button>
+            {viewMode === "illustration" && canShowIllustration && (
+              <div className="motion-player__frames" role="group" aria-label="Step illustration frame">
+                {[0, 1, 2].map((fIdx) => (
+                  <button
+                    key={fIdx}
+                    type="button"
+                    className={`mini-pill motion-player__frame-btn ${activeFrameIndex === fIdx ? "is-active" : ""}`}
+                    aria-pressed={activeFrameIndex === fIdx}
+                    aria-label={`Show frame ${fIdx + 1}`}
+                    onClick={() => {
+                      setPlaying(false);
+                      setSeqIndex(fIdx);
+                    }}
+                  >
+                    {fIdx + 1}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         )}
 
-        <label className="mini-pill" style={{ cursor: "pointer" }}>
-          <Icon name="video" size={14} />
-          {clipUrl ? "Replace Form Clip" : "Add Form Clip"}
-          <input
-            type="file"
-            accept="video/*"
-            onChange={handleAttachVideo}
-            style={{ display: "none" }}
-          />
-        </label>
+        {profileId && (
+          <label className="mini-pill" style={{ cursor: "pointer" }}>
+            <Icon name="video" size={14} />
+            {clipUrl ? "Replace Form Clip" : "Add Form Clip"}
+            <input
+              type="file"
+              accept="video/*"
+              onChange={handleAttachVideo}
+              style={{ display: "none" }}
+            />
+          </label>
+        )}
       </div>
+
+      {viewMode === "illustration" && illustration && (
+        <p className="motion-player__credit">
+          Art:{" "}
+          {illustration.meta.sourceUrl ? (
+            <>
+              <a
+                href={illustration.meta.sourceUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Everkinetic
+              </a>
+              {" + "}
+            </>
+          ) : null}
+          <a
+            href={illustration.meta.creatorUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {illustration.meta.creator}
+          </a>
+          {" ("}
+          <a
+            href={EXERCISE_ILLUSTRATION_ATTRIBUTION.licenseUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {illustration.meta.license}
+          </a>
+          {")"}
+        </p>
+      )}
+
       {clipHint && <p className="muted" style={{ margin: 0, fontSize: "0.75rem" }}>{clipHint}</p>}
     </div>
   );

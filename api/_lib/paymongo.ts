@@ -66,7 +66,7 @@ export async function createPaymongoV2CheckoutSession(
     {
       currency: "PHP",
       amount: input.baseAmountCentavos,
-      name: `FA Zone: ${input.programName}`,
+      name: `FLYTX: ${input.programName}`,
       quantity: 1,
     },
   ];
@@ -98,7 +98,7 @@ export async function createPaymongoV2CheckoutSession(
           send_email_receipt: true,
           show_description: true,
           show_line_items: true,
-          description: `FA Zone Booking ${input.bookingNumber} (${input.programName})`,
+          description: `FLYTX Booking ${input.bookingNumber} (${input.programName})`,
           reference_number: input.bookingNumber,
           line_items: lineItems,
           payment_method_types: RAIL_MAP[input.paymentMethod] ?? ["qrph"],

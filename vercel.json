@@ -30,5 +30,11 @@
         { "key": "X-Robots-Tag", "value": "noindex" }
       ]
     }
+  ],
+  "rewrites": [
+    {
+      "source": "/((?!api/|assets/|sw\\.js|manifest\\.webmanifest|favicon\\.ico|favicon\\.svg|favicon-32x32\\.png|icon-192\\.png|icon-512\\.png|apple-touch-icon\\.png).*)",
+      "destination": "/index.html"
+    }
   ]
 }

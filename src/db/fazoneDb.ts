@@ -1,8 +1,17 @@
-// Zero-dependency IndexedDB persistence layer for FA Zone Dual Online/Offline App
+// Zero-dependency IndexedDB persistence layer for FLYTX Dual Online/Offline App
 // Stores account verification metadata, multi-tier profiles, completed workouts,
 // jump analyzer measurements, recovery check-ins, local camera clips, and sync queue.
 
 import { VALID_EQUIPMENT_TRACKS, type AthleteTier, type EquipmentTrack, type JumpProtocol } from "../../shared/catalog";
+import {
+  DEFAULT_DUNK_LINE_CM,
+  MAX_DUNK_LINE_CM,
+  MIN_DUNK_LINE_CM,
+  type DunkAttemptOutcome,
+  type DunkAttemptRecord,
+} from "../data/flightDiagnosis";
+
+export type { DunkAttemptOutcome, DunkAttemptRecord };
 
 export type WeightUnit = "kg" | "lb";
 export type LengthUnit = "cm" | "in";
@@ -64,6 +73,9 @@ export interface AthleteProfileLocal {
   wakeTime: string; // HH:mm
   recallLevels: Record<string, 1 | 2 | 3>;
   customSwaps: Record<string, string>;
+  dunkLineCm?: number;
+  squat1RmKg?: number | null;
+  dunkAttempts?: DunkAttemptRecord[];
   updatedAt: string;
 }
 
@@ -519,6 +531,52 @@ async function markSyncQueueDirty(kind: "training" | "recovery"): Promise<void> 
   await idbPut("app_session", next as unknown as Record<string, unknown>, "key");
 }
 
+const VALID_DUNK_OUTCOMES = new Set<DunkAttemptOutcome>(["dunked", "rim_touch", "short"]);
+const MAX_SYNCED_DUNK_ATTEMPTS = 20;
+
+function sanitizeDunkLineCm(raw: unknown): number | undefined {
+  if (typeof raw !== "number" || !Number.isFinite(raw)) return undefined;
+  return Math.min(MAX_DUNK_LINE_CM, Math.max(MIN_DUNK_LINE_CM, Math.round(raw)));
+}
+
+function sanitizeSquat1RmKg(raw: unknown): number | null | undefined {
+  if (raw === null) return null;
+  if (typeof raw !== "number" || !Number.isFinite(raw) || raw < 20 || raw > 400) return undefined;
+  return Math.round(raw * 10) / 10;
+}
+
+function sanitizeDunkAttempts(raw: unknown, maxCount = MAX_SYNCED_DUNK_ATTEMPTS): DunkAttemptRecord[] {
+  if (!Array.isArray(raw)) return [];
+  const out: DunkAttemptRecord[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+    const obj = item as Record<string, unknown>;
+    const id = typeof obj.id === "string" ? obj.id.trim().slice(0, 80) : "";
+    const outcome = obj.outcome;
+    if (!id || typeof outcome !== "string" || !VALID_DUNK_OUTCOMES.has(outcome as DunkAttemptOutcome)) {
+      continue;
+    }
+    const createdAt =
+      typeof obj.createdAt === "string" && obj.createdAt.length <= 40 && Number.isFinite(Date.parse(obj.createdAt))
+        ? obj.createdAt
+        : new Date().toISOString();
+    const rec: DunkAttemptRecord = {
+      id,
+      outcome: outcome as DunkAttemptOutcome,
+      createdAt,
+    };
+    if (typeof obj.note === "string") {
+      const cleaned = obj.note.trim().slice(0, 120);
+      if (cleaned) rec.note = cleaned;
+    }
+    if (typeof obj.manilaDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(obj.manilaDate)) {
+      rec.manilaDate = obj.manilaDate;
+    }
+    out.push(rec);
+  }
+  return out.slice(-maxCount);
+}
+
 export async function ensureAthleteProfileForAccount(account: {
   accountId: string;
   fullName: string;
@@ -534,17 +592,34 @@ export async function ensureAthleteProfileForAccount(account: {
 
   if (existing) {
     if (remoteProfile?.updatedAt && Date.parse(remoteProfile.updatedAt) > Date.parse(existing.updatedAt)) {
-      const merged: AthleteProfileLocal = { ...existing, ...remoteProfile, id: existing.id, accountId: account.accountId };
+      const remoteDunkLine = sanitizeDunkLineCm(remoteProfile.dunkLineCm);
+      const remoteSquat = sanitizeSquat1RmKg(remoteProfile.squat1RmKg);
+      const remoteAttempts = Array.isArray(remoteProfile.dunkAttempts)
+        ? sanitizeDunkAttempts(remoteProfile.dunkAttempts)
+        : undefined;
+      const merged: AthleteProfileLocal = {
+        ...existing,
+        ...remoteProfile,
+        ...(remoteDunkLine !== undefined ? { dunkLineCm: remoteDunkLine } : existing.dunkLineCm !== undefined ? { dunkLineCm: existing.dunkLineCm } : {}),
+        ...(remoteSquat !== undefined ? { squat1RmKg: remoteSquat } : existing.squat1RmKg !== undefined ? { squat1RmKg: existing.squat1RmKg } : {}),
+        ...(remoteAttempts !== undefined ? { dunkAttempts: remoteAttempts } : existing.dunkAttempts !== undefined ? { dunkAttempts: existing.dunkAttempts } : {}),
+        id: existing.id,
+        accountId: account.accountId,
+      };
       await idbPut("athlete_profiles", merged as unknown as Record<string, unknown>, "id");
       return merged;
     }
     return existing;
   }
 
+  const freshDunkLine = sanitizeDunkLineCm(remoteProfile?.dunkLineCm) ?? DEFAULT_DUNK_LINE_CM;
+  const freshSquat = sanitizeSquat1RmKg(remoteProfile?.squat1RmKg);
+  const freshAttempts = sanitizeDunkAttempts(remoteProfile?.dunkAttempts);
+
   const fresh: AthleteProfileLocal = {
     id: `profile-${account.accountId}`,
     accountId: account.accountId,
-    fullName: remoteProfile?.fullName || account.fullName || "FA Zone Athlete",
+    fullName: remoteProfile?.fullName || account.fullName || "FLYTX Athlete",
     age: remoteProfile?.age ?? account.age ?? 18,
     heightCm: remoteProfile?.heightCm ?? 175,
     weightKg: remoteProfile?.weightKg ?? 68,
@@ -557,6 +632,9 @@ export async function ensureAthleteProfileForAccount(account: {
     wakeTime: remoteProfile?.wakeTime ?? "06:30",
     recallLevels: remoteProfile?.recallLevels ?? {},
     customSwaps: remoteProfile?.customSwaps ?? {},
+    dunkLineCm: freshDunkLine,
+    ...(freshSquat !== undefined ? { squat1RmKg: freshSquat } : {}),
+    dunkAttempts: freshAttempts,
     updatedAt: remoteProfile?.updatedAt ?? new Date().toISOString(),
   };
   await idbPut("athlete_profiles", fresh as unknown as Record<string, unknown>, "id");
@@ -578,6 +656,62 @@ export async function updateAthleteProfileLocal(
   await idbPut("athlete_profiles", next as unknown as Record<string, unknown>, "id");
   await markSyncQueueDirty("training");
   return next;
+}
+
+export async function logDunkAttempt(
+  profileId: string,
+  outcome: DunkAttemptOutcome,
+  note?: string
+): Promise<AthleteProfileLocal | null> {
+  if (!VALID_DUNK_OUTCOMES.has(outcome)) {
+    throw new Error("Invalid dunk attempt outcome.");
+  }
+  const current = await idbGet<AthleteProfileLocal>("athlete_profiles", profileId);
+  if (!current) return null;
+  const cleanedNote = typeof note === "string" ? note.trim().slice(0, 120) : "";
+  const entry: DunkAttemptRecord = {
+    id: `dnk-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    outcome,
+    createdAt: new Date().toISOString(),
+    manilaDate: getManilaDateKey(),
+    ...(cleanedNote ? { note: cleanedNote } : {}),
+  };
+  const existing = sanitizeDunkAttempts(current.dunkAttempts);
+  const nextAttempts = [...existing, entry].slice(-MAX_SYNCED_DUNK_ATTEMPTS);
+  return updateAthleteProfileLocal(profileId, { dunkAttempts: nextAttempts });
+}
+
+export async function updateProfileFlightTargets(
+  profileId: string,
+  targets: {
+    dunkLineCm?: number;
+    squat1RmKg?: number | null;
+    standingReachCm?: number;
+  }
+): Promise<AthleteProfileLocal | null> {
+  const patch: Partial<Omit<AthleteProfileLocal, "id" | "accountId">> = {};
+  if (targets.dunkLineCm !== undefined) {
+    const safeLine = sanitizeDunkLineCm(targets.dunkLineCm);
+    if (safeLine !== undefined) patch.dunkLineCm = safeLine;
+  }
+  if (targets.squat1RmKg !== undefined) {
+    const safeSquat = sanitizeSquat1RmKg(targets.squat1RmKg);
+    if (safeSquat !== undefined) patch.squat1RmKg = safeSquat;
+  }
+  if (targets.standingReachCm !== undefined) {
+    if (
+      typeof targets.standingReachCm === "number" &&
+      Number.isFinite(targets.standingReachCm) &&
+      targets.standingReachCm >= 120 &&
+      targets.standingReachCm <= 320
+    ) {
+      patch.standingReachCm = Math.round(targets.standingReachCm * 10) / 10;
+    }
+  }
+  if (Object.keys(patch).length === 0) {
+    return idbGet<AthleteProfileLocal>("athlete_profiles", profileId);
+  }
+  return updateAthleteProfileLocal(profileId, patch);
 }
 
 export async function listWorkoutSessions(profileId: string): Promise<WorkoutSessionRecord[]> {
@@ -1198,6 +1332,19 @@ function compactProfileForSync(
 ): AthleteProfileLocal | null | undefined {
   if (!profile) return profile;
   const maxDayKeys = compactLevel === 0 ? 200 : compactLevel === 1 ? 40 : 0;
+  const maxAttempts = compactLevel === 0 ? MAX_SYNCED_DUNK_ATTEMPTS : compactLevel === 1 ? 10 : 0;
+  const safeDunkLine = sanitizeDunkLineCm(profile.dunkLineCm);
+  const safeSquat = sanitizeSquat1RmKg(profile.squat1RmKg);
+  const compactAttempts =
+    maxAttempts > 0
+      ? sanitizeDunkAttempts(profile.dunkAttempts, maxAttempts).map((a) => ({
+          id: cleanStr(a.id, 60),
+          outcome: a.outcome,
+          createdAt: cleanStr(a.createdAt, 40),
+          ...(a.manilaDate ? { manilaDate: a.manilaDate } : {}),
+          ...(compactLevel === 0 && a.note ? { note: cleanStr(a.note, 60) } : {}),
+        }))
+      : undefined;
   return {
     id: cleanStr(profile.id, 80),
     accountId: cleanStr(profile.accountId, 80),
@@ -1217,6 +1364,9 @@ function compactProfileForSync(
     wakeTime: cleanStr(profile.wakeTime, 10),
     recallLevels: compactLevel === 2 ? {} : profile.recallLevels ?? {},
     customSwaps: compactLevel === 2 ? {} : profile.customSwaps ?? {},
+    ...(safeDunkLine !== undefined ? { dunkLineCm: safeDunkLine } : {}),
+    ...(safeSquat !== undefined ? { squat1RmKg: safeSquat } : {}),
+    ...(compactAttempts && compactAttempts.length > 0 ? { dunkAttempts: compactAttempts } : {}),
     updatedAt: cleanStr(profile.updatedAt, 40),
   };
 }
@@ -1660,7 +1810,7 @@ export async function importBackupJson(
   }
   const parsed = JSON.parse(rawJson) as Partial<FazoneBackupSnapshot>;
   if (!parsed || parsed.schemaVersion !== 1 || !parsed.profile || typeof parsed.profile !== "object" || Array.isArray(parsed.profile)) {
-    throw new Error("Invalid FA Zone backup file.");
+    throw new Error("Invalid FLYTX backup file.");
   }
   const current = await idbGet<AthleteProfileLocal>("athlete_profiles", profileId);
   if (!current) {
@@ -1702,6 +1852,21 @@ export async function importBackupJson(
       pSrc.recallLevels && typeof pSrc.recallLevels === "object" && !Array.isArray(pSrc.recallLevels)
         ? current.recallLevels
         : current.recallLevels,
+    ...(sanitizeDunkLineCm(pSrc.dunkLineCm) !== undefined
+      ? { dunkLineCm: sanitizeDunkLineCm(pSrc.dunkLineCm) }
+      : current.dunkLineCm !== undefined
+        ? { dunkLineCm: current.dunkLineCm }
+        : {}),
+    ...(sanitizeSquat1RmKg(pSrc.squat1RmKg) !== undefined
+      ? { squat1RmKg: sanitizeSquat1RmKg(pSrc.squat1RmKg) }
+      : current.squat1RmKg !== undefined
+        ? { squat1RmKg: current.squat1RmKg }
+        : {}),
+    ...(Array.isArray(pSrc.dunkAttempts)
+      ? { dunkAttempts: sanitizeDunkAttempts(pSrc.dunkAttempts) }
+      : current.dunkAttempts !== undefined
+        ? { dunkAttempts: current.dunkAttempts }
+        : {}),
     id: current.id,
     accountId: current.accountId,
     updatedAt: new Date().toISOString(),

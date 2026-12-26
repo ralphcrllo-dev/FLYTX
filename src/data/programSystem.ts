@@ -1,4 +1,4 @@
-// FA Zone 3-Tier Vertical Jump Training Engine (60 Guided Days: Beginner, Intermediate & Advanced)
+// FLYTX 3-Tier Vertical Jump Training Engine (60 Guided Days: Beginner, Intermediate & Advanced)
 // Fixes GymVerse week-transition crashes, rigid smart-weights, and missing Intermediate/Advanced levels.
 
 import type { AthleteTier, EquipmentTrack, JumpProtocol } from "../../shared/catalog";

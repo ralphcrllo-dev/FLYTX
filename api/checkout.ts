@@ -133,7 +133,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       }
       if (signedInAccount.email.trim().toLowerCase() !== validated.value.email.trim().toLowerCase()) {
         return sendJson(res, 403, {
-          error: `Checkout email must match your signed-in FA Zone account (${signedInAccount.email}).`,
+          error: `Checkout email must match your signed-in FLYTX account (${signedInAccount.email}).`,
         });
       }
       accountId = signedInAccount.id;

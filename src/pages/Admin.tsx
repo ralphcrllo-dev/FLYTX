@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import FlytxLoader from "../components/FlytxLoader";
 import { Icon } from "../components/Icons";
 import {
   DIGITAL_SLOT_LABEL,
@@ -33,7 +34,7 @@ const DEEP_LINKS: DeepLinkItem[] = [
     hashLink: "#/enroll?src=ig",
     channelNote: "Tags checkout source as Instagram.",
     autoReplyScript:
-      "Train your vertical with the FA Zone 3-Tier Jump Performance System & offline app: #/enroll?src=ig",
+      "Train your vertical with the FLYTX Jump System at 60% OFF (₱499 Beginner / ₱699 Intermediate / ₱999 Advanced): #/enroll?src=ig",
   },
   {
     id: "dl-fb",
@@ -41,7 +42,7 @@ const DEEP_LINKS: DeepLinkItem[] = [
     hashLink: "#/enroll?src=fb",
     channelNote: "Tags checkout source as Facebook.",
     autoReplyScript:
-      "Unlock the FA Zone Jump Performance System (Beginner, Intermediate & Advanced + Offline App): #/enroll?src=fb",
+      "Unlock the FLYTX Jump System at 60% OFF (₱499 / ₱699 / ₱999 one-time, online & offline app): #/enroll?src=fb",
   },
   {
     id: "dl-tiktok",
@@ -49,7 +50,7 @@ const DEEP_LINKS: DeepLinkItem[] = [
     hashLink: "#/enroll?src=tiktok",
     channelNote: "Tags checkout source as TikTok.",
     autoReplyScript:
-      "Get our 3-Tier Jump System, Camera Jump & RSI Analyzer & Recovery Plan: #/enroll?src=tiktok",
+      "Get FLYTX 60% OFF (₱499 Beginner / ₱699 Intermediate / ₱999 Advanced) + Camera Lab & Recovery Plan: #/enroll?src=tiktok",
   },
 ];
 
@@ -132,7 +133,7 @@ export default function Admin({
   if (checkingSession) {
     return (
       <div className="page admin-page">
-        <p className="muted">Verifying admin session...</p>
+        <FlytxLoader mode="inline" label="Loading FLYTX records" sublabel="Verifying admin session" />
       </div>
     );
   }
@@ -140,6 +141,7 @@ export default function Admin({
   if (!snapshot) {
     return (
       <div className="page admin-page" style={{ maxWidth: "32rem" }}>
+        <FlytxLoader mode="overlay" visible={loggingIn} label="Signing in to FLYTX admin" />
         <header className="page-head">
           <h1 className="page-title">Admin sign-in</h1>
           <p className="page-copy">
@@ -273,7 +275,7 @@ export default function Admin({
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `fazone-roster-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `flytx-roster-${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -346,7 +348,7 @@ export default function Admin({
           </article>
           <article className="dcard" style={{ padding: "1.1rem" }}>
             <p className="card-kicker" style={{ marginBottom: "0.25rem" }}>Pending verification</p>
-            <strong style={{ fontFamily: "var(--fa-mono)", fontSize: "1.8rem", color: pendingVerifications.length > 0 ? "#f59e0b" : "var(--fa-white)" }}>
+            <strong style={{ fontFamily: "var(--fa-mono)", fontSize: "1.8rem", color: pendingVerifications.length > 0 ? "var(--fx-state-warn, #f5a623)" : "var(--fa-white)" }}>
               {pendingVerifications.length} ({peso(pendingAmountPhp)})
             </strong>
             <p className="muted" style={{ fontSize: "0.78rem", marginTop: "0.25rem" }}>Online transfer reviews</p>
@@ -399,7 +401,7 @@ export default function Admin({
         <section className="dcard" aria-label="Booking Queue" style={{ border: "1px solid var(--fa-border)" }}>
           <div style={{ display: "grid", gap: "0.75rem", paddingBottom: "1rem", borderBottom: "1px solid var(--fa-border)" }}>
             <p className="muted" style={{ margin: 0, fontSize: "0.82rem" }}>
-              Clicking <strong>Confirm paid</strong> verifies payment and automatically unlocks <code style={{ color: "var(--fa-green)" }}>has_paid_access = true</code> on the athlete&apos;s FA Zone App account.
+              Clicking <strong>Confirm paid</strong> verifies payment and automatically unlocks <code style={{ color: "var(--fa-green)" }}>has_paid_access = true</code> on the athlete&apos;s FLYTX App account.
             </p>
 
             <div style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem", alignItems: "center" }}>
@@ -637,8 +639,8 @@ export default function Admin({
                           fontWeight: 600,
                           padding: "0.12rem 0.45rem",
                           borderRadius: "var(--fa-radius-pill)",
-                          border: log.coachVerified ? "1px solid var(--fa-green)" : "1px solid rgba(245, 158, 11, 0.55)",
-                          color: log.coachVerified ? "var(--fa-green)" : "#fbbf24",
+                          border: log.coachVerified ? "1px solid var(--fa-green)" : "1px solid rgba(245, 166, 35, 0.55)",
+                          color: log.coachVerified ? "var(--fa-green)" : "var(--fx-state-warn, #f5a623)",
                         }}
                       >
                         {log.coachVerified ? "Verified" : "Self-logged"}

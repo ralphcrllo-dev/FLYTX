@@ -33,7 +33,7 @@ export interface EurResult {
 
 /**
  * Eccentric Utilization Ratio (McGuigan et al., 2006): EUR = CMJ / SJ.
- * Both inputs must use the same metric (height in cm OR peak power in W — never mixed).
+ * Both inputs must use the same metric (height in cm OR peak power in W, never mixed).
  */
 export function computeEur(cmjCm: number, sjCm: number): EurResult {
   if (!isPositiveFinite(cmjCm) || !isPositiveFinite(sjCm)) {
@@ -57,7 +57,7 @@ export function computeEur(cmjCm: number, sjCm: number): EurResult {
       label: "Minimal SSC (<1.05)",
       warning:
         ratio < 1.0
-          ? "CMJ is lower than SJ — verify countermovement technique or fatigue before interpreting EUR."
+          ? "CMJ is lower than SJ; verify countermovement technique or fatigue before interpreting EUR."
           : "Minimal stretch-shortening cycle augmentation; prioritize reactive/elastic plyometrics alongside strength.",
     };
   }
@@ -85,7 +85,7 @@ export function computeEur(cmjCm: number, sjCm: number): EurResult {
     band: "high_ssc",
     label: "High EUR (>1.25)",
     warning:
-      "Very high EUR can reflect a weak Squat Jump rather than elite elastic capacity — inspect raw CMJ and SJ together (Kozinc et al.).",
+      "Very high EUR can reflect a weak Squat Jump rather than elite elastic capacity; inspect raw CMJ and SJ together (Kozinc et al.).",
   };
 }
 
@@ -359,7 +359,7 @@ export function computeRepeatRsi10_5(
       meanTop5HeightCm: null,
       allFastSscValid: false,
       band: null,
-      warnings: ["No valid hops found — provide positive flightTimeSec and ground contact time."],
+      warnings: ["No valid hops found: provide positive flightTimeSec and ground contact time."],
     };
   }
 
@@ -544,7 +544,7 @@ export const EXERCISE_VBT_PROFILES: Record<LiftExerciseKey, ExerciseVbtProfile> 
     typicalDemoRomCm: 54,
     typicalDemoMeanVelMs: 1.22,
     notes:
-      "Ballistic power movement — prioritize Peak Velocity (PV) and Mean Velocity (MV) rather than 1RM estimation. Hex-bar deadlift MVT (0.21–0.24 m/s) does NOT apply to jumping.",
+      "Ballistic power movement: prioritize Peak Velocity (PV) and Mean Velocity (MV) rather than 1RM estimation. Hex-bar deadlift MVT (0.21–0.24 m/s) does NOT apply to jumping.",
   },
   power_clean: {
     key: "power_clean",
@@ -559,7 +559,7 @@ export const EXERCISE_VBT_PROFILES: Record<LiftExerciseKey, ExerciseVbtProfile> 
     typicalDemoRomCm: 78,
     typicalDemoMeanVelMs: 1.32,
     notes:
-      "Olympic lift — MVT and %1RM regression are unverified in Slice 5. Track Peak Velocity (PV), Mean Velocity (MV), and set velocity drop.",
+      "Olympic lift: MVT and %1RM regression are unverified in Slice 5. Track Peak Velocity (PV), Mean Velocity (MV), and set velocity drop.",
   },
   rdl: {
     key: "rdl",
@@ -919,7 +919,7 @@ export function analyzeBarbellTrajectory(
     warnings.push(
       deduped.length < 6
         ? "Not enough trajectory frames to segment repetitions."
-        : "Missing valid 450 mm plate diameter calibration — set plate scale before analyzing velocity."
+        : "Missing valid 450 mm plate diameter calibration; set plate scale before analyzing velocity."
     );
     const defaultFatigue = classifyVelocityLossZone(0);
     return {
@@ -1120,7 +1120,7 @@ export function analyzeBarbellTrajectory(
   // FPS & camera MPV warnings (Slice 5b)
   if (fps === null || fps < 120) {
     warnings.push(
-      `Captured at ${fps !== null ? `${fps} fps` : "unknown fps"} — prefer Mean Velocity (MV) over MPV on phone video; second-derivative acceleration for MPV requires encoder validation.`
+      `Captured at ${fps !== null ? `${fps} fps` : "unknown fps"}; prefer Mean Velocity (MV) over MPV on phone video; second-derivative acceleration for MPV requires encoder validation.`
     );
   }
   if (reps.length === 0) {
@@ -1474,7 +1474,7 @@ export interface SprintAnalysis {
   splits: SprintSplit[];
   peakSpeedMs: number;
   peakSpeedKmh: number;
-  /** Interval acceleration delta-v / delta-t (m/s^2) — avoids naive 2d/t^2 inflation. */
+  /** Interval acceleration delta-v / delta-t (m/s^2); avoids naive 2d/t^2 inflation. */
   maxAccelMs2: number;
   /** Full stride length = 2 * step length (m). */
   avgStrideLengthM: number | null;
@@ -1499,7 +1499,7 @@ export function analyzeSprintCrossings(input: SprintAnalysisInput): SprintAnalys
 
   const gctLowConfidence = fps === null || fps < 120;
   const gctConfidenceWarning = gctLowConfidence
-    ? `Capture FPS (${fps !== null ? `${fps} fps` : "unknown"}) is below 120 fps — 30/60 fps cannot reliably measure 80–135 ms sprint GCT (16.7–33.3 ms quantization per edge). Record at 120–240 fps.`
+    ? `Capture FPS (${fps !== null ? `${fps} fps` : "unknown"}) is below 120 fps; 30/60 fps cannot reliably measure 80–135 ms sprint GCT (16.7–33.3 ms quantization per edge). Record at 120–240 fps.`
     : null;
 
   if (gctLowConfidence) {

@@ -97,7 +97,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
 
     if (action === "get_app_state" || (action === "session" && sessionAccountId)) {
       if (!sessionAccountId) {
-        return sendJson(res, 401, { authenticated: false, error: "Sign in with your FA Zone account." });
+        return sendJson(res, 401, { authenticated: false, error: "Sign in with your FLYTX account." });
       }
       const appData = await getAccountAppData(sessionAccountId);
       if (!appData.ok) {

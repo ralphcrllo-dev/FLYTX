@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { BOOKING_CODE_REGEX } from "../../shared/catalog";
+import FlytxLoader from "../components/FlytxLoader";
 import { Icon, type IconName } from "../components/Icons";
 import TurnstileWidget from "../components/TurnstileWidget";
 import { getManualTransferDetails, MESSENGER_URL, QR_CONFIG } from "../config";
@@ -25,12 +26,12 @@ import { parseHashParams, type Route } from "../router";
 import { saveOwnSessionTicket } from "../store";
 
 const METHOD_BADGES: Record<PayMethodId, { text: string; bg: string; fg: string }> = {
-  qrph: { text: "QR", bg: "#22c55e", fg: "#05130a" },
+  qrph: { text: "QR", bg: "#f55422", fg: "#070a11" },
   dob: { text: "BANK", bg: "#b91c1c", fg: "#ffffff" },
-  maya: { text: "M", bg: "#16a34a", fg: "#ffffff" },
+  maya: { text: "M", bg: "#38d0f2", fg: "#070a11" },
   gcash: { text: "G", bg: "#007dfe", fg: "#ffffff" },
   card: { text: "CC", bg: "#1d4ed8", fg: "#ffffff" },
-  cash: { text: "ONL", bg: "#22c55e", fg: "#05130a" },
+  cash: { text: "ONL", bg: "#f5c451", fg: "#070a11" },
 };
 
 function isTrustedPaymongoCheckoutUrl(rawUrl: string): boolean {
@@ -144,7 +145,7 @@ export default function Payment({
             Complete your enrollment details first
           </h1>
           <p className="flow-sub">
-            Confirm your athlete email, height, weight, and RA 10173 privacy agreement before paying for your FA Zone Jump Performance System pass.
+            Confirm your athlete email, height, weight, and RA 10173 privacy agreement before paying for your FLYTX Jump Performance System pass.
           </p>
           <button
             type="button"
@@ -261,6 +262,12 @@ export default function Payment({
 
   return (
     <div className="flow" style={{ maxWidth: "68rem" }}>
+      <FlytxLoader
+        mode="overlay"
+        visible={processing}
+        label={isPaymongoOnline ? "Opening FLYTX checkout" : "Submitting enrollment"}
+        sublabel="Securing your payment reference"
+      />
       <div className="flow-inner">
         <button
           type="button"
@@ -296,9 +303,9 @@ export default function Payment({
               marginBottom: "1.15rem",
               padding: "0.9rem 1.05rem",
               borderRadius: "var(--fa-radius-card)",
-              border: "1px solid rgba(245, 158, 11, 0.55)",
-              background: "rgba(245, 158, 11, 0.08)",
-              color: "#fbbf24",
+              border: "1px solid rgba(245, 166, 35, 0.55)",
+              background: "rgba(245, 166, 35, 0.08)",
+              color: "var(--fx-state-warn, #f5a623)",
               fontSize: "0.88rem",
             }}
           >
@@ -431,7 +438,7 @@ export default function Payment({
                     {hasQrImage ? (
                       <img
                         src={transferDetails?.imagePath}
-                        alt="FA Zone Official QR Ph Merchant Code"
+                        alt="FLYTX Official QR Ph Merchant Code"
                         onError={() => setQrImageMissing(true)}
                         style={{
                           width: "10.5rem",
@@ -576,7 +583,7 @@ export default function Payment({
               </div>
               <div>
                 <dt>{isCourtRental ? "Facility court" : "Access mode"}</dt>
-                <dd>{isCourtRental ? "Thunderbird Slab · North Caloocan" : "Online & Offline App"}</dd>
+                <dd>{isCourtRental ? "FLYTX Multi-Sport Court" : "Online & Offline App"}</dd>
               </div>
               <div>
                 <dt>Schedule</dt>
@@ -594,6 +601,22 @@ export default function Payment({
                   <small style={{ color: "var(--fa-green)" }}>{sourceChannel.shortLabel}</small>
                 </dd>
               </div>
+              {!isCourtRental && program.regularPrice > program.price && (
+                <>
+                  <div className="summary-money">
+                    <dt>Regular price</dt>
+                    <dd style={{ fontFamily: "var(--fa-mono)" }}>
+                      <del className="fx-summary-regular">{peso(program.regularPrice)}</del>
+                    </dd>
+                  </div>
+                  <div className="summary-money">
+                    <dt>{program.discountPercent}% launch discount</dt>
+                    <dd style={{ fontFamily: "var(--fa-mono)", color: "var(--fx-accent-gold, #f5c451)", fontWeight: 700 }}>
+                      -{peso(program.savings)}
+                    </dd>
+                  </div>
+                </>
+              )}
               <div className="summary-money">
                 <dt>Program fee</dt>
                 <dd style={{ fontFamily: "var(--fa-mono)" }}>{peso(fees.training)}</dd>

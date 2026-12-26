@@ -1,4 +1,4 @@
-// FA Zone business, court facility, and coaching roster configuration.
+// FLYTX business and coaching roster configuration.
 // Unverified sample phone, email, IG, and TikTok handles stay hidden until added.
 
 import type { CoachId } from "../shared/catalog";
@@ -62,14 +62,14 @@ const envInstagram = import.meta.env.VITE_FAZONE_INSTAGRAM?.trim() || null;
 const envTiktok = import.meta.env.VITE_FAZONE_TIKTOK?.trim() || null;
 
 export const BUSINESS = {
-  name: "FA Zone",
-  tagline: "JUMP TRAINING WITH FACILITY",
+  name: "FLYTX",
+  tagline: "HEIGHT IS OPTIONAL. FLIGHT IS TRAINED.",
   addressLines: [
-    "FA Zone Athletic Performance Facility",
-    "Thunderbird, North Caloocan",
-    "Metro Manila, Philippines 1420",
+    "FLYTX Performance",
+    "Online & Offline Training App",
+    "Philippines",
   ] as const,
-  addressOneLine: "FA Zone Athletic Performance Facility, Thunderbird, North Caloocan, Metro Manila, Philippines",
+  addressOneLine: "FLYTX Jump Performance System, Philippines",
   phone: envPhone,
   phoneHref: envPhone ? `tel:${envPhone.replace(/[^+\d]/g, "")}` : null,
   email: envEmail,
@@ -77,38 +77,18 @@ export const BUSINESS = {
     { days: "Monday - Saturday", time: "8:00 AM - 8:00 PM" },
     { days: "Sunday", time: "Closed (Athlete Recovery & Digital Portal Access)" },
   ] as const,
-  mapsLink: "https://www.google.com/maps/search/?api=1&query=Thunderbird+North+Caloocan+Metro+Manila",
-  mapsEmbed: "https://maps.google.com/maps?q=Thunderbird%2C+North+Caloocan%2C+Metro+Manila&z=15&output=embed",
+  mapsLink: "",
+  mapsEmbed: "",
   instagram: envInstagram,
   tiktok: envTiktok,
-  landmarks: [
-    "Located inside Thunderbird, North Caloocan",
-    "Reachable via Zabarte Road, Camarin Road, and Quirino Highway in North Caloocan",
-    "Dedicated multi-sport bay with regulation 3.05 m (10 ft) basketball rim, volleyball net, Vertec tester, and rack area",
-  ] as const,
-  parking: [
-    "Front-bay parking slots for motorcycles and cars on site at Thunderbird, North Caloocan",
-    "Additional street-level parking along the facility block for scheduled visitors",
-  ] as const,
-  transport: [
-    {
-      mode: "UV Express, Bus, or Jeepney",
-      text: "Ride a North Caloocan, Zabarte, Camarin, or Fairview route, step off near Thunderbird, North Caloocan, then take a short tricycle ride to the FA Zone court gate.",
-    },
-    {
-      mode: "Grab, Angkas, JoyRide, or MoveIt",
-      text: "Pin 'Thunderbird, North Caloocan' for court-gate drop-off.",
-    },
-    {
-      mode: "Private Car or Motorcycle",
-      text: "Navigate to Thunderbird, North Caloocan on Google Maps or Waze and show your FAZ booking code at the gate.",
-    },
-  ] as const,
+  landmarks: [] as const,
+  parking: [] as const,
+  transport: [] as const,
 };
 
 export const QR_CONFIG = {
   imagePath: import.meta.env.VITE_QR_IMAGE_PATH?.trim() || "/assets/fa-zone-qrph.png",
-  accountName: import.meta.env.VITE_QR_ACCOUNT_NAME?.trim() || "FA Zone Official Merchant",
+  accountName: import.meta.env.VITE_QR_ACCOUNT_NAME?.trim() || "FLYTX Official Merchant",
   accountNumber: import.meta.env.VITE_QR_ACCOUNT_NUMBER?.trim() || "09087097157",
   gcashName: import.meta.env.VITE_GCASH_NAME?.trim() || "",
   gcashNumber: import.meta.env.VITE_GCASH_NUMBER?.trim() || "",

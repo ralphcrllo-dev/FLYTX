@@ -371,7 +371,7 @@ export async function testRoboflowConnection(
       statusCode: null,
       latencyMs: 0,
       modelUsed: "offline-canvas2d",
-      fallbackReason: "Device is offline — local Canvas2D tracker active.",
+      fallbackReason: "Device is offline: local Canvas2D tracker active.",
     };
   }
 
@@ -439,8 +439,8 @@ export async function testRoboflowConnection(
       latencyMs,
       modelUsed: "offline-canvas2d",
       fallbackReason: isAbort
-        ? `Request timed out after ${ROBOFLOW_REQUEST_TIMEOUT_MS} ms — using local Canvas2D tracker.`
-        : "Network/CORS/CSP blocked Roboflow Serverless — using local Canvas2D tracker.",
+        ? `Request timed out after ${ROBOFLOW_REQUEST_TIMEOUT_MS} ms: using local Canvas2D tracker.`
+        : "Network/CORS/CSP blocked Roboflow Serverless: using local Canvas2D tracker.",
     };
   }
 }
@@ -461,7 +461,7 @@ export async function detectFrameWithRoboflow(
       predictions: [],
       modelUsed: "offline-canvas2d",
       latencyMs: 0,
-      fallbackReason: "Roboflow seeding disabled — local Canvas2D tracker active.",
+      fallbackReason: "Roboflow seeding disabled: local Canvas2D tracker active.",
     };
   }
 
@@ -471,7 +471,7 @@ export async function detectFrameWithRoboflow(
       predictions: [],
       modelUsed: "offline-canvas2d",
       latencyMs: 0,
-      fallbackReason: "Missing or invalid rf_ Publishable Key — local Canvas2D tracker active.",
+      fallbackReason: "Missing or invalid rf_ Publishable Key: local Canvas2D tracker active.",
     };
   }
 
@@ -481,7 +481,7 @@ export async function detectFrameWithRoboflow(
       predictions: [],
       modelUsed: "offline-canvas2d",
       latencyMs: 0,
-      fallbackReason: "Invalid Roboflow Model ID — local Canvas2D tracker active.",
+      fallbackReason: "Invalid Roboflow Model ID: local Canvas2D tracker active.",
     };
   }
 
@@ -491,7 +491,7 @@ export async function detectFrameWithRoboflow(
       predictions: [],
       modelUsed: "offline-canvas2d",
       latencyMs: 0,
-      fallbackReason: "inferencejs not installed in offline-first build — using local Canvas2D tracker.",
+      fallbackReason: "inferencejs not installed in offline-first build: using local Canvas2D tracker.",
     };
   }
 
@@ -501,7 +501,7 @@ export async function detectFrameWithRoboflow(
       predictions: [],
       modelUsed: "offline-canvas2d",
       latencyMs: 0,
-      fallbackReason: "Offline mode — local Canvas2D tracker active.",
+      fallbackReason: "Offline mode: local Canvas2D tracker active.",
     };
   }
 
@@ -512,7 +512,7 @@ export async function detectFrameWithRoboflow(
       predictions: [],
       modelUsed: "offline-canvas2d",
       latencyMs: 0,
-      fallbackReason: "Rate limit guard (max 1 req/s) — using local Canvas2D tracker.",
+      fallbackReason: "Rate limit guard (max 1 req/s): using local Canvas2D tracker.",
     };
   }
   lastDetectCallAtMs = ts;
@@ -524,7 +524,7 @@ export async function detectFrameWithRoboflow(
       predictions: [],
       modelUsed: "offline-canvas2d",
       latencyMs: 0,
-      fallbackReason: "Could not encode canvas frame (tainted canvas or unsupported) — using local Canvas2D tracker.",
+      fallbackReason: "Could not encode canvas frame (tainted canvas or unsupported): using local Canvas2D tracker.",
     };
   }
 
@@ -554,8 +554,8 @@ export async function detectFrameWithRoboflow(
         latencyMs,
         fallbackReason:
           res.status === 401 || res.status === 403
-            ? `HTTP ${res.status} auth rejected by Roboflow Serverless — local Canvas2D tracker active.`
-            : `HTTP ${res.status} from Roboflow Serverless — local Canvas2D tracker active.`,
+            ? `HTTP ${res.status} auth rejected by Roboflow Serverless: local Canvas2D tracker active.`
+            : `HTTP ${res.status} from Roboflow Serverless: local Canvas2D tracker active.`,
       };
     }
 
@@ -577,8 +577,8 @@ export async function detectFrameWithRoboflow(
       modelUsed: "offline-canvas2d",
       latencyMs,
       fallbackReason: isAbort
-        ? `Roboflow timeout (${ROBOFLOW_REQUEST_TIMEOUT_MS} ms) — local Canvas2D tracker active.`
-        : "Offline/CORS/CSP error calling Roboflow — local Canvas2D tracker active.",
+        ? `Roboflow timeout (${ROBOFLOW_REQUEST_TIMEOUT_MS} ms): local Canvas2D tracker active.`
+        : "Offline/CORS/CSP error calling Roboflow: local Canvas2D tracker active.",
     };
   }
 }

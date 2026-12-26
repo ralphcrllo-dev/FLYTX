@@ -756,7 +756,7 @@ async function tryOneShotRoboflowSeed(
     return {
       seed: null,
       modelUsed: null,
-      fallbackReason: `${res.modelUsed} returned no matching detections — falling back to local Canvas2D tracker.`,
+      fallbackReason: `${res.modelUsed} returned no matching detections; falling back to local Canvas2D tracker.`,
     };
   }
   return { seed, modelUsed: `${res.modelUsed}+canvas2d` };
@@ -1086,7 +1086,7 @@ export async function analyzeVideoForSprint(
   }
   if (crossingTimesSec.length < 2) {
     analysis.warnings.push(
-      "Fewer than two virtual gate crossings were detected automatically — adjust start/finish gate markers or confirm perpendicular lane framing."
+      "Fewer than two virtual gate crossings were detected; adjust start/finish gate markers or confirm perpendicular lane framing."
     );
   }
 
@@ -1356,7 +1356,7 @@ export async function analyzeVideoForJumpCv(
       takeoffSec = frames[tkIdx]?.timeSec ?? null;
       landingSec = frames[ldIdx]?.timeSec ?? null;
       warnings.push(
-        "Flight window was estimated from motion-energy bursts — verify Takeoff and Landing markers manually."
+        "Flight window was estimated from motion-energy bursts; verify Takeoff and Landing markers manually."
       );
     }
   }

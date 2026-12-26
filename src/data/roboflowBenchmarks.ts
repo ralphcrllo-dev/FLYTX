@@ -258,7 +258,7 @@ export const ROBOFLOW_BENCHMARK_MODELS: readonly RoboflowBenchmarkModel[] = [
     offlinePwaReady: false,
     bestFor: ["lift_vbt", "sprint"],
     notes:
-      "RESTRICTED (PML 1.0): Commercial use allowed via Roboflow hosted platform only unless holding Enterprise licensing. Never bundle in FA Zone client assets.",
+      "RESTRICTED (PML 1.0): Commercial use allowed via Roboflow hosted platform only unless holding Enterprise licensing. Never bundle in FLYTX client assets.",
   },
   {
     id: "rf-detr-pico",
@@ -282,7 +282,7 @@ export const ROBOFLOW_BENCHMARK_MODELS: readonly RoboflowBenchmarkModel[] = [
       "RESTRICTED (PML 1.0): Strong accuracy per MB, but cannot be self-hosted/bundled commercially without Roboflow Enterprise license.",
   },
 
-  // --- YOLO Family (AGPL-3.0 / Non-commercial weights — DO NOT BUNDLE) ---
+  // --- YOLO Family (AGPL-3.0 / Non-commercial weights, DO NOT BUNDLE) ---
   {
     id: "yolo11n",
     name: "YOLO11n",
@@ -493,7 +493,7 @@ export const ROBOFLOW_BENCHMARK_MODELS: readonly RoboflowBenchmarkModel[] = [
     offlinePwaReady: false,
     bestFor: ["lift_vbt"],
     notes:
-      "Bounding-box only (no heel/toe/joint keypoints — unsuitable for jump/RSI or sprint GCT). Reserve for optional cloud/server inference.",
+      "Bounding-box only (no heel/toe/joint keypoints; unsuitable for jump/RSI or sprint GCT). Reserve for optional cloud/server inference.",
   },
   {
     id: "rt-detr-r50",
@@ -602,7 +602,7 @@ export const ROBOFLOW_BENCHMARK_MODELS: readonly RoboflowBenchmarkModel[] = [
     offlinePwaReady: true,
     bestFor: ["jump_rsi", "sprint"],
     notes:
-      "BEST live framing / low-end pose pick (33 2D/3D landmarks including heel 29/30 and toe/foot_index 31/32). Store in isolated 'fazone-ml-v1' opt-in Cache API bucket — NEVER precache in sw.js; requires CSP 'wasm-unsafe-eval' + blob workers if enabled.",
+      "BEST live framing / low-end pose pick (33 2D/3D landmarks including heel 29/30 and toe/foot_index 31/32). Store in isolated 'fazone-ml-v1' opt-in Cache API bucket; never precache in sw.js; requires CSP 'wasm-unsafe-eval' + blob workers if enabled.",
   },
   {
     id: "mediapipe-pose-full",
@@ -644,7 +644,7 @@ export const ROBOFLOW_BENCHMARK_MODELS: readonly RoboflowBenchmarkModel[] = [
     offlinePwaReady: true,
     bestFor: ["sprint"],
     notes:
-      "17 keypoints only — stops at ankles (15/16) with NO heel/toe landmarks, which degrades jump takeoff/landing and sprint GCT precision while requiring TF.js. Good only for live hip-midpoint gate crossing.",
+      "17 keypoints only; stops at ankles (15/16) with NO heel/toe landmarks, which degrades jump takeoff/landing and sprint GCT precision while requiring TF.js. Good only for live hip-midpoint gate crossing.",
   },
   {
     id: "movenet-thunder",
@@ -691,29 +691,29 @@ export const RECOMMENDED_STACK_SUMMARY: RecommendedStackSummary = {
   headline:
     "Tier 0 Zero-Dep Canvas2D (offline default) + MediaPipe Pose Full/Lite guidance (future opt-in) + optional BYO Roboflow Serverless key (1-shot seed)",
   rationale:
-    "FA Zone is a commercial offline-first PWA currently at 4.28 MB dist / zero ML dependencies under strict CSP (no 'wasm-unsafe-eval', no blob workers, no COOP/COEP). Bundling AGPL-3.0 YOLO ONNX weights or PML 1.0 RF-DETR+ edge weights violates licensing for a closed-source paid app, and COCO-80 lacks barbell/bumper-plate classes anyway. Defaulting to pure TypeScript Canvas2D keeps cold-start offline capture instant with 0 MB overhead, while documenting MediaPipe Pose Landmarker Full/Lite (Apache 2.0, heel+toe landmarks) as the future opt-in Tier 1 pack and optional user-supplied Roboflow Serverless (rf_ publishable key) as a 1-shot plate/athlete auto-seeder.",
+    "FLYTX is a commercial offline-first PWA currently at 4.28 MB dist / zero ML dependencies under strict CSP (no 'wasm-unsafe-eval', no blob workers, no COOP/COEP). Bundling AGPL-3.0 YOLO ONNX weights or PML 1.0 RF-DETR+ edge weights violates licensing for a closed-source paid app, and COCO-80 lacks barbell/bumper-plate classes anyway. Defaulting to pure TypeScript Canvas2D keeps cold-start offline capture instant with 0 MB overhead, while documenting MediaPipe Pose Landmarker Full/Lite (Apache 2.0, heel+toe landmarks) as the future opt-in Tier 1 pack and optional user-supplied Roboflow Serverless (rf_ publishable key) as a 1-shot plate/athlete auto-seeder.",
   tiers: [
     {
       tier: "tier_0",
-      label: "Tier 0 — Zero-Dep Canvas2D (Default, Always-On)",
+      label: "Tier 0: Zero-Dep Canvas2D (Default, Always-On)",
       bundleImpact: "0 MB deps / 0 MB WASM / 0 MB weights",
-      offlineSupport: "Yes — day 1, cold start, no download required",
-      cspImpact: "None — works under strict self-only CSP and without COOP/COEP",
+      offlineSupport: "Yes, day 1, cold start, no download required",
+      cspImpact: "None, works under strict self-only CSP and without COOP/COEP",
       models: ["canvas2d-plate-tracker-v1", "canvas2d-jump-silhouette-v1", "canvas2d-sprint-gate-v1"],
       role: "Default offline tracker for 450 mm bumper-plate VBT, vertical jump / RSI motion & floor-plane events, and virtual dual-gate sprint timing.",
     },
     {
       tier: "tier_1",
-      label: "Tier 1 — MediaPipe Pose Landmarker (Opt-In Future Pack)",
+      label: "Tier 1: MediaPipe Pose Landmarker (Opt-In Future Pack)",
       bundleImpact: "Lite ~5.78 MB / Full ~9.40 MB (.task FP16) + ~13.99 MB WASM (~2.5–3 MB gzip)",
       offlineSupport: "Yes after opt-in download into isolated 'fazone-ml-v1' cache (excluded from sw.js PRECACHE_URLS)",
       cspImpact: "Requires CSP 'wasm-unsafe-eval' and worker-src 'self' blob: if enabled in a later phase",
       models: ["mediapipe-pose-full", "mediapipe-pose-lite"],
-      role: "Recommended ML upgrade for recorded-video frame-by-frame Jump/RSI, L/R asymmetry, and sprint mechanics — the only evaluated model family with heel (29/30) and toe/foot_index (31/32) landmarks under Apache 2.0.",
+      role: "Recommended ML upgrade for recorded-video frame-by-frame Jump/RSI, L/R asymmetry, and sprint mechanics; the only evaluated model family with heel (29/30) and toe/foot_index (31/32) landmarks under Apache 2.0.",
     },
     {
       tier: "tier_2",
-      label: "Tier 2 — Optional User-Supplied Roboflow Serverless Key",
+      label: "Tier 2: Optional User-Supplied Roboflow Serverless Key",
       bundleImpact: "0 MB client bundle (REST POST to https://serverless.roboflow.com)",
       offlineSupport: "Online only (1-shot seed, 4 s timeout, instant Tier 0 fallback when offline/401/timeout)",
       cspImpact: "Requires connect-src allowlist for https://serverless.roboflow.com (detect.roboflow.com is deprecated)",
@@ -722,14 +722,14 @@ export const RECOMMENDED_STACK_SUMMARY: RecommendedStackSummary = {
     },
   ],
   licensingGuardrails: [
-    "Never bundle YOLOv8/v10/v11/v12 ONNX weights in client assets — Ultralytics treats exported ONNX weights as AGPL-3.0 copyleft.",
-    "Never self-host or bundle RF-DETR Atto/Femto/Pico (rfdetr[plus]) — restricted under PML 1.0 unless holding Roboflow Enterprise.",
-    "Never bundle YOLO-NAS-S pre-trained weights — non-commercial research license (LICENSE.YOLONAS.md).",
-    "Never commit or bundle any FA Zone Roboflow API key in source code or VITE_* env vars; accept only user-supplied rf_ Publishable Keys locally.",
+    "Never bundle YOLOv8/v10/v11/v12 ONNX weights in client assets: Ultralytics treats exported ONNX weights as AGPL-3.0 copyleft.",
+    "Never self-host or bundle RF-DETR Atto/Femto/Pico (rfdetr[plus]); restricted under PML 1.0 unless holding Roboflow Enterprise.",
+    "Never bundle YOLO-NAS-S pre-trained weights: non-commercial research license (LICENSE.YOLONAS.md).",
+    "Never commit or bundle any FLYTX Roboflow API key in source code or VITE_* env vars; accept only user-supplied rf_ Publishable Keys locally.",
     "Note: Running RF-DETR, YOLO, or custom fine-tuned detectors via Roboflow hosted Cloud APIs includes commercial use on Roboflow tiers, subject to user-owned key/credits (10 free credits/mo).",
   ],
   captureCaveats: [
-    "30 fps (±33.3 ms/edge) and 60 fps (±16.7 ms/edge) cannot reliably measure 80–135 ms sprint GCT or sub-250 ms Drop Jump GCT — record at >=120–240 fps for high-confidence GCT.",
+    "30 fps (±33.3 ms/edge) and 60 fps (±16.7 ms/edge) cannot reliably measure 80–135 ms sprint GCT or sub-250 ms Drop Jump GCT; record at >=120–240 fps for high-confidence GCT.",
     "Keep camera perpendicular and level to the lift plate plane (for 450 mm scale calibration) or 10–15+ m back perpendicular to the sprint lane midpoint to minimize parallax.",
     "Note PCK@0.2 (MediaPipe) and COCO OKS mAP (MoveNet) are different benchmark scales and must not be compared directly as identical numbers.",
   ],

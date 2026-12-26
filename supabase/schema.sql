@@ -312,7 +312,9 @@ $$;
 -- Seed FA Zone Programs & Court Rentals
 insert into public.programs (id, name, mode, price_centavos, duration_label, max_capacity, included_gym_credits, lead_coach, is_active)
 values
-  ('jump-foundation', 'FA Zone Jump Performance System', 'DIGITAL_PROGRAM', 49900, 'Beginner, Intermediate & Advanced (4 Wks/Tier)', 999, 0, 'flight', true)
+  ('jump-foundation', 'FLYTX Beginner Jump System', 'DIGITAL_PROGRAM', 49900, '4 Weeks · 5 Days/Wk (Beginner Track)', 999, 0, 'flight', true),
+  ('jump-intermediate', 'FLYTX Intermediate Jump System', 'DIGITAL_PROGRAM', 69900, '4 Weeks · 5 Days/Wk (Beginner + Intermediate)', 999, 0, 'flight', true),
+  ('jump-advanced', 'FLYTX Advanced Jump System', 'DIGITAL_PROGRAM', 99900, '4 Weeks · 5 Days/Wk (All 3 Tiers Unlocked)', 999, 0, 'flight', true)
 on conflict (id) do update set
   name = excluded.name,
   mode = excluded.mode,

@@ -535,7 +535,7 @@ function faZoneSwPrecachePlugin(): Plugin {
             walk(abs)
           } else {
             const rel = `/${path.relative(distRoot, abs).replace(/\\/g, '/')}`
-            if (rel === '/sw.js' || rel.endsWith('.map')) continue
+            if (rel === '/sw.js' || rel.endsWith('.map') || rel.startsWith('/assets/exercises/')) continue
             collected.push(rel)
           }
         }
@@ -547,7 +547,7 @@ function faZoneSwPrecachePlugin(): Plugin {
       let swSrc = fs.readFileSync(swPath, 'utf8')
       swSrc = swSrc.replace(
         /const CACHE_VERSION = "[^"]*";/,
-        `const CACHE_VERSION = "fazone-app-${buildHash}";`
+        `const CACHE_VERSION = "flytx-app-${buildHash}";`
       )
       swSrc = swSrc.replace(
         /const PRECACHE_URLS = \[[\s\S]*?\];/,

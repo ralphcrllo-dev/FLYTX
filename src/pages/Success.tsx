@@ -129,7 +129,7 @@ export default function Success({ booking, go }: { booking: BookingState; go: (r
           </p>
           <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap", justifyContent: "center" }}>
             <button type="button" className="fa-btn fa-btn--primary" onClick={() => go("enroll")}>
-              Enroll online (₱499)
+              Choose a Jump Plan (From ₱499)
             </button>
             <button type="button" className="fa-btn fa-btn--ghost" onClick={() => go("app")}>
               Open Training App
@@ -180,7 +180,7 @@ export default function Success({ booking, go }: { booking: BookingState; go: (r
                 ? "Slot hold released"
                 : "Reservation saved"}
         </h1>
-        <p className="inline-status-chip" style={{ color: isReleased ? "#f59e0b" : "var(--fa-green)", marginBottom: "0.75rem" }}>
+        <p className="inline-status-chip" style={{ color: isReleased ? "var(--fx-state-warn, #f5a623)" : "var(--fa-green)", marginBottom: "0.75rem" }}>
           {isLegacyCashHold
             ? "Legacy cash reservation"
             : isConfirmed
@@ -193,9 +193,9 @@ export default function Success({ booking, go }: { booking: BookingState; go: (r
         </p>
         <p className="flow-sub">
           {isLegacyCashHold
-            ? "Your FA Zone reservation is recorded under an earlier hold."
+            ? "Your FLYTX reservation is recorded under an earlier hold."
             : isConfirmed
-              ? `Payment verified. Your ${isCourtRental ? "Thunderbird court rental" : "FA Zone Jump System account and offline app access"} ${isCourtRental ? "is" : "are"} active.`
+              ? `Payment verified. Your ${isCourtRental ? "FLYTX court rental" : "FLYTX Jump System account and offline app access"} ${isCourtRental ? "is" : "are"} active.`
               : isGatewayPending
                 ? "Checkout is finishing confirmation for your payment. Stay on this page for a few seconds or refresh status below."
                 : isReleased
@@ -217,8 +217,8 @@ export default function Success({ booking, go }: { booking: BookingState; go: (r
             <div style={{ display: "grid", gap: "0.35rem" }}>
               <span>
                 {isCourtRental
-                  ? "FA Zone court pass code (present at Thunderbird gate)"
-                  : "FA Zone booking code (save this to unlock your Athlete Portal)"}
+                  ? "FLYTX court pass code"
+                  : "FLYTX booking code (save this to unlock your Athlete Portal)"}
               </span>
               <div style={{ display: "flex", alignItems: "center", gap: "0.65rem", flexWrap: "wrap" }}>
                 <strong style={{ fontFamily: "var(--fa-mono)", fontVariantNumeric: "tabular-nums" }}>
@@ -272,7 +272,7 @@ export default function Success({ booking, go }: { booking: BookingState; go: (r
             <div>
               <dt>{isCourtRental ? "Facility court" : "Access mode"}</dt>
               <dd>
-                <strong>{isCourtRental ? "Thunderbird Multi-Sport Court" : "Online & Offline App"}</strong>
+                <strong>{isCourtRental ? "FLYTX Multi-Sport Court" : "Online & Offline App"}</strong>
                 <br />
                 <small>{isCourtRental ? "Exclusive hour locked on schedule" : "One-time lifetime program unlock"}</small>
               </dd>
@@ -345,7 +345,7 @@ export default function Success({ booking, go }: { booking: BookingState; go: (r
               className={!isConfirmed ? "fa-btn fa-btn--ghost" : "fa-btn fa-btn--primary"}
               onClick={() => go("app")}
             >
-              {isConfirmed ? "Open FA Zone App" : "Check Account Unlock Status"}
+              {isConfirmed ? "Open FLYTX App" : "Check Account Unlock Status"}
             </button>
           )}
           <button type="button" className="fa-btn fa-btn--ghost" onClick={() => go("home")}>

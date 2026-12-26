@@ -1,22 +1,22 @@
 @import "tailwindcss";
 
-/* Metric-adjusted local fallback matching Plus Jakarta Sans proportions to prevent font-swap CLS */
+/* Metric-adjusted local fallback matching Barlow proportions to prevent font-swap CLS */
 @font-face {
-  font-family: "Plus Jakarta Fallback";
+  font-family: "Barlow Fallback";
   src: local("Segoe UI"), local("Arial"), local("Helvetica Neue");
-  size-adjust: 101%;
-  ascent-override: 95%;
-  descent-override: 23%;
+  size-adjust: 97%;
+  ascent-override: 96%;
+  descent-override: 24%;
   line-gap-override: 0%;
 }
 
-/* Metric-adjusted local fallback for Anton condensed editorial display headings */
+/* Metric-adjusted local fallback for Barlow Condensed display headings */
 @font-face {
-  font-family: "Anton Fallback";
-  src: local("Impact"), local("Arial Narrow");
-  size-adjust: 100%;
-  ascent-override: 96%;
-  descent-override: 18%;
+  font-family: "Barlow Condensed Fallback";
+  src: local("Arial Narrow"), local("Impact");
+  size-adjust: 92%;
+  ascent-override: 98%;
+  descent-override: 22%;
   line-gap-override: 0%;
 }
 
@@ -24,9 +24,9 @@
   /* Native HTML disclosure & form theme opt-ins */
   interpolate-size: allow-keywords;
   color-scheme: dark;
-  accent-color: #22c55e;
-  caret-color: #22c55e;
-  scrollbar-color: rgba(255, 255, 255, 0.24) transparent;
+  accent-color: #f55422;
+  caret-color: #f55422;
+  scrollbar-color: rgba(244, 246, 250, 0.36) transparent;
 
   /* Spacing & radius tokens */
   --space-xs: 0.25rem;
@@ -47,71 +47,119 @@
   --text-xl: 1.375rem;
   --text-2xl: 1.875rem;
 
-  /* Matte Obsidian + Solid Court Green Tokens (zero neon halos) */
-  --fa-green: #22c55e;
-  --fa-green-soft: #16a34a;
-  --fa-green-ink: #05130a;
-  --fa-black: #0b0d0a;
-  --fa-surface: #141712;
-  --fa-surface-raised: #1c2019;
-  --fa-gray: #141712;
-  --fa-gray-raised: #1c2019;
-  --fa-gray-hover: #252a21;
-  --fa-white: #f5f5f4;
-  --fa-text-secondary: #cfd5cc;
-  --fa-text-muted: #9aa297;
-  --fa-gray-muted: #9aa297;
-  --fa-warning: #f59e0b;
-  --fa-danger: #ff6b5e;
-  --fa-border: rgba(255, 255, 255, 0.1);
-  --fa-border-control: rgba(255, 255, 255, 0.26);
-  --fa-border-strong: rgba(34, 197, 94, 0.45);
-  --fa-line: rgba(255, 255, 255, 0.12);
-  --fa-glass: rgba(11, 13, 10, 0.94);
-  --fa-green-glow: transparent;
-  --fa-black-strong: rgba(11, 13, 10, 0.96);
-  --fa-black-medium: rgba(11, 13, 10, 0.78);
-  --fa-black-heavy: rgba(11, 13, 10, 0.92);
-  --fa-black-soft: rgba(11, 13, 10, 0.35);
-  --fa-black-light: rgba(11, 13, 10, 0.48);
-  --fa-black-faint: rgba(11, 13, 10, 0.18);
-  --fa-gray-glass: rgba(20, 23, 18, 0.85);
-  --fa-green-faint: rgba(34, 197, 94, 0.12);
+  /* ANTWERP RIM Palette (Zero-Green Midnight Indigo + Rim Vermilion + Ice Cyan) */
+  --fx-canvas: #070a11;
+  --fa-black: var(--fx-canvas);
 
-  /* Editorial alternating surface & condensed display tokens */
-  --fa-editorial: "Anton", "Anton Fallback", Impact, "Arial Narrow", sans-serif;
-  --fa-chalk: #f5f5f2;
+  --fx-surface-1: #0d111b;
+  --fa-surface: var(--fx-surface-1);
+  --fa-gray: var(--fx-surface-1);
+
+  --fx-surface-2: #141925;
+  --fa-surface-raised: var(--fx-surface-2);
+  --fa-gray-raised: var(--fx-surface-2);
+
+  --fx-surface-raised: #1c2231;
+  --fa-gray-hover: var(--fx-surface-raised);
+
+  --fx-border: rgba(244, 246, 250, 0.11);
+  --fa-border: var(--fx-border);
+  --fa-line: rgba(244, 246, 250, 0.14);
+
+  --fx-border-control: rgba(244, 246, 250, 0.36);
+  --fa-border-control: var(--fx-border-control);
+
+  --fx-border-accent: rgba(245, 84, 34, 0.50);
+  --fa-border-strong: var(--fx-border-accent);
+
+  --fx-ink-1: #f4f6fa;
+  --fa-white: var(--fx-ink-1);
+  --text-primary: var(--fx-ink-1);
+
+  --fx-ink-2: #cdd4e0;
+  --fa-text-secondary: var(--fx-ink-2);
+  --text-secondary: var(--fx-ink-2);
+
+  --fx-ink-muted: #8f9bb0;
+  --fa-text-muted: var(--fx-ink-muted);
+  --fa-gray-muted: var(--fx-ink-muted);
+
+  --fx-accent: #f55422;
+  --brand-primary: var(--fx-accent);
+  --fa-green: var(--fx-accent);
+  --fx-emerald: var(--fx-accent);
+
+  --fx-accent-hover: #ff6c3a;
+  --brand-hover: var(--fx-accent-hover);
+  --fa-green-soft: var(--fx-accent-hover);
+
+  --fx-accent-ink: #070a11;
+  --on-brand: var(--fx-accent-ink);
+  --fa-green-ink: var(--fx-accent-ink);
+
+  --fx-accent-tint: rgba(245, 84, 34, 0.12);
+  --fa-green-faint: var(--fx-accent-tint);
+
+  --fx-secondary: #f5c451;
+  --fx-state-cleared: #38d0f2;
+  --fx-state-warn: #f5a623;
+  --fa-warning: var(--fx-state-warn);
+  --fx-state-danger: #ff5470;
+  --fa-danger: var(--fx-state-danger);
+
+  --fa-forest: #121726;
+  --fa-forest-line: rgba(245, 84, 34, 0.34);
+
+  --fa-glass: rgba(7, 10, 17, 0.92);
+  --fa-green-glow: transparent;
+  --fa-black-strong: rgba(7, 10, 17, 0.96);
+  --fa-black-medium: rgba(7, 10, 17, 0.78);
+  --fa-black-heavy: rgba(7, 10, 17, 0.92);
+  --fa-black-soft: rgba(7, 10, 17, 0.35);
+  --fa-black-light: rgba(7, 10, 17, 0.48);
+  --fa-black-faint: rgba(7, 10, 17, 0.18);
+  --fa-gray-glass: rgba(13, 17, 27, 0.88);
+  --fx-ghost: rgba(244, 246, 250, 0.09);
+
+  /* Motion tokens */
+  --fx-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --fx-ease-exit: cubic-bezier(0.22, 1, 0.36, 1);
+  --fx-dur-tap: 120ms;
+  --fx-dur-hover: 160ms;
+  --fx-dur-tab: 220ms;
+  --fx-dur-faq: 260ms;
+  --fx-dur-reveal: 520ms;
+  --fx-dur-rail: 420ms;
+  --fx-marquee-dur: 34s;
+
+  /* Chalk light tokens (fallbacks only) */
+  --fa-editorial: "Barlow Condensed", "Barlow Condensed Fallback", Impact, sans-serif;
+  --fa-chalk: #f3f5f8;
   --fa-chalk-card: #ffffff;
-  --fa-chalk-ink: #0a0d0a;
-  --fa-chalk-muted: #505852;
-  --fa-chalk-line: rgba(10, 13, 10, 0.14);
-  --fa-forest: #102416;
-  --fa-forest-line: rgba(34, 197, 94, 0.28);
+  --fa-chalk-ink: #0a0e18;
+  --fa-chalk-muted: #495366;
+  --fa-chalk-line: rgba(10, 14, 24, 0.46);
+  --fx-light-accent: #bf3106;
 
   /* Layout & Typography Tokens */
   --fa-page-width: 72rem;
-  --fa-header-height: 4.25rem;
+  --fa-header-height: 4rem;
   --fa-section-space: clamp(3rem, 5vw, 4.75rem);
   --fa-page-gutter: clamp(1rem, 3vw, 2rem);
-  --fa-display: "Plus Jakarta Sans", "Plus Jakarta Fallback", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --fa-body: "Plus Jakarta Sans", "Plus Jakarta Fallback", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --fa-body-medium: "Plus Jakarta Sans", "Plus Jakarta Fallback", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --fa-body-semibold: "Plus Jakarta Sans", "Plus Jakarta Fallback", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --fa-body-bold: "Plus Jakarta Sans", "Plus Jakarta Fallback", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --fa-body-light: "Plus Jakarta Sans", "Plus Jakarta Fallback", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --fa-label: "Plus Jakarta Sans", "Plus Jakarta Fallback", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --fa-display: "Barlow Condensed", "Barlow Condensed Fallback", Impact, sans-serif;
+  --fa-body: "Barlow", "Barlow Fallback", system-ui, sans-serif;
+  --fa-body-medium: "Barlow", "Barlow Fallback", system-ui, sans-serif;
+  --fa-body-semibold: "Barlow", "Barlow Fallback", system-ui, sans-serif;
+  --fa-body-bold: "Barlow", "Barlow Fallback", system-ui, sans-serif;
+  --fa-body-light: "Barlow", "Barlow Fallback", system-ui, sans-serif;
+  --fa-label: "Barlow", "Barlow Fallback", system-ui, sans-serif;
   --fa-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
   --fa-radius-card: 0.85rem;
   --fa-radius-pill: 999px;
   --fa-radius-sm: 0.5rem;
-  --brand-primary: var(--fa-green);
-  --brand-hover: var(--fa-green-soft);
-  --on-brand: var(--fa-green-ink);
-  --brand-tertiary: var(--fa-black);
-  --surface-bg: var(--fa-surface);
-  --text-primary: var(--fa-white);
-  --text-secondary: var(--fa-text-secondary);
-  --border-primary: var(--fa-border);
+  --brand-tertiary: var(--fx-canvas);
+  --surface-bg: var(--fx-surface-1);
+  --border-primary: var(--fx-border);
 }
 
 *,
@@ -122,15 +170,27 @@
 
 html {
   -webkit-text-size-adjust: 100%;
-  background: var(--fa-black);
+  background: var(--fx-canvas);
   scroll-behavior: smooth;
   scroll-padding-top: calc(var(--fa-header-height) + 1rem);
 }
 
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
 body {
   margin: 0;
-  background: var(--fa-black);
-  color: var(--fa-white);
+  background: var(--fx-canvas);
+  color: var(--fx-ink-1);
   font-family: var(--fa-body);
   font-size: 1rem;
   font-weight: 400;
@@ -142,13 +202,56 @@ body {
 }
 
 ::selection {
-  background: rgba(34, 197, 94, 0.28);
-  color: var(--fa-white);
+  background: rgba(245, 84, 34, 0.28);
+  color: #f4f6fa;
 }
 
 :focus-visible {
-  outline: 2px solid var(--fa-green);
+  outline: 2px solid var(--fx-accent);
   outline-offset: 2px;
+}
+
+main:focus {
+  outline: none;
+}
+
+/* Native <dialog> scroll containment (Modern Web Guidance) */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+/* Screen-reader & keyboard skip link utility (Modern Web Guidance) */
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+.skip-link:focus,
+.skip-link:focus-visible {
+  position: fixed;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 200;
+  padding: 0.65rem 1.05rem;
+  border-radius: var(--fa-radius-sm);
+  background: var(--fx-accent);
+  color: #070a11;
+  font-size: 0.88rem;
+  font-weight: 800;
+  text-decoration: none;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
 }
 
 h1,
@@ -178,33 +281,36 @@ a {
   text-underline-offset: 3px;
 }
 
+/* Reveal-on-scroll is retired in favor of [data-reveal] inside src/app.css */
+
 @media (forced-colors: active) {
   :root {
+    --fx-accent: Highlight;
     --fa-green: Highlight;
+    --fx-border: CanvasText;
     --fa-border: CanvasText;
+    --fx-border-control: CanvasText;
     --fa-border-control: CanvasText;
+    --fx-border-accent: Highlight;
     --fa-border-strong: Highlight;
   }
 
   .fa-btn--primary,
-  [role="tab"][aria-selected="true"] {
+  .fx-btn--primary,
+  .fx-quiz-cta,
+  [role="tab"][aria-selected="true"],
+  .fx-tab[aria-selected="true"],
+  .fx-hero-option[data-selected="true"] > .fx-card-surface,
+  .fx-quiz-card.is-selected,
+  .fx-quiz-seg > button.is-active {
     forced-color-adjust: none;
     background: Highlight;
     color: HighlightText;
     border-color: Highlight;
   }
-}
 
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
-
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+  .scroll-progress-bar {
+    forced-color-adjust: none;
+    background: Highlight;
   }
 }

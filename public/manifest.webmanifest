@@ -1,13 +1,13 @@
 {
-  "name": "FA Zone Jump Performance App",
-  "short_name": "FA Zone",
-  "description": "Guided 3-tier vertical jump training (Beginner, Intermediate & Advanced), offline motion loops, Jump & RSI Analyzer, and sleep/fueling plans.",
+  "name": "FLYTX: Height Is Optional. Flight Is Trained.",
+  "short_name": "FLYTX",
+  "description": "Flight Albiso's 3-tier vertical jump performance system and offline training app with 60fps motion loops, Jump & RSI Analyzer, and sleep/fueling plans.",
   "start_url": "/#/app",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#0b0d0a",
-  "theme_color": "#0b0d0a",
+  "background_color": "#070a11",
+  "theme_color": "#070a11",
   "categories": ["sports", "fitness", "health"],
   "icons": [
     {

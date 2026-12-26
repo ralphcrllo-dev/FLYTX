@@ -192,9 +192,91 @@ export function isValidStrictClientEmail(value: string): boolean {
   );
 }
 
+export interface NetworkActivityState {
+  activeRequests: number;
+  activeLabel: string;
+}
+
+interface PendingNetworkRequest {
+  id: number;
+  label: string;
+}
+
+const DEFAULT_NETWORK_ACTIVITY: NetworkActivityState = {
+  activeRequests: 0,
+  activeLabel: "",
+};
+
+let nextRequestId = 1;
+const pendingRequests: PendingNetworkRequest[] = [];
+const networkListeners = new Set<() => void>();
+let networkSnapshot: NetworkActivityState = DEFAULT_NETWORK_ACTIVITY;
+
+function syncNetworkSnapshot(): void {
+  const count = pendingRequests.length;
+  const label = count > 0 ? pendingRequests[count - 1]!.label : "";
+  if (networkSnapshot.activeRequests === count && networkSnapshot.activeLabel === label) {
+    return;
+  }
+  networkSnapshot = count === 0 ? DEFAULT_NETWORK_ACTIVITY : { activeRequests: count, activeLabel: label };
+  for (const listener of networkListeners) {
+    listener();
+  }
+}
+
+function beginNetworkRequest(label: string): () => void {
+  const id = nextRequestId++;
+  pendingRequests.push({ id, label });
+  syncNetworkSnapshot();
+  let ended = false;
+  return () => {
+    if (ended) return;
+    ended = true;
+    const idx = pendingRequests.findIndex((item) => item.id === id);
+    if (idx >= 0) pendingRequests.splice(idx, 1);
+    syncNetworkSnapshot();
+  };
+}
+
+export function subscribeNetworkActivity(listener: () => void): () => void {
+  networkListeners.add(listener);
+  return () => {
+    networkListeners.delete(listener);
+  };
+}
+
+export function getNetworkActivity(): NetworkActivityState {
+  return networkSnapshot;
+}
+
 const DEFAULT_API_TIMEOUT_MS = 15_000;
 
-async function apiJson<T>(url: string, init?: RequestInit, timeoutMs = DEFAULT_API_TIMEOUT_MS): Promise<T> {
+function labelForAuthPayload(payload: Record<string, unknown>): string {
+  const action = typeof payload.action === "string" ? payload.action : "";
+  if (action === "login") return "Signing in to FLYTX";
+  if (action === "register") return "Creating FLYTX account";
+  if (action === "request_reset") return "Sending reset code";
+  if (action === "reset_password") return "Updating FLYTX password";
+  if (action === "logout") return "Signing out of FLYTX";
+  return "Syncing FLYTX account";
+}
+
+function labelForAdminPayload(payload: Record<string, unknown>): string {
+  const action = typeof payload.action === "string" ? payload.action : "";
+  if (action === "login") return "Signing in to FLYTX admin";
+  if (action === "logout") return "Signing out of FLYTX admin";
+  if (action === "update_status") return "Verifying payment proof";
+  if (action === "sync_catalog") return "Syncing FLYTX catalog";
+  return "Saving FLYTX record";
+}
+
+async function apiJson<T>(
+  url: string,
+  init?: RequestInit,
+  timeoutMs = DEFAULT_API_TIMEOUT_MS,
+  activityLabel = "Syncing FLYTX"
+): Promise<T> {
+  const endRequest = beginNetworkRequest(activityLabel);
   const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
   let timer: ReturnType<typeof setTimeout> | null = null;
   if (controller && timeoutMs > 0) {
@@ -222,31 +304,42 @@ async function apiJson<T>(url: string, init?: RequestInit, timeoutMs = DEFAULT_A
     throw err;
   } finally {
     if (timer !== null) clearTimeout(timer);
+    endRequest();
   }
 }
 
 export async function fetchHealthStatus(): Promise<HealthResponse> {
-  return apiJson<HealthResponse>("/api/health", { method: "GET" });
+  return apiJson<HealthResponse>("/api/health", { method: "GET" }, DEFAULT_API_TIMEOUT_MS, "Checking FLYTX session");
 }
 
 export async function authGetSession(): Promise<AuthSessionResponse> {
-  return apiJson<AuthSessionResponse>("/api/auth", { method: "GET" });
+  return apiJson<AuthSessionResponse>("/api/auth", { method: "GET" }, DEFAULT_API_TIMEOUT_MS, "Checking FLYTX session");
 }
 
 export async function authPostAction<T = AuthSessionResponse>(payload: Record<string, unknown>): Promise<T> {
-  return apiJson<T>("/api/auth", {
-    method: "POST",
-    body: JSON.stringify(payload),
-  });
+  return apiJson<T>(
+    "/api/auth",
+    {
+      method: "POST",
+      body: JSON.stringify(payload),
+    },
+    DEFAULT_API_TIMEOUT_MS,
+    labelForAuthPayload(payload)
+  );
 }
 
 export async function createBookingOnServer(
   payload: Record<string, unknown>
 ): Promise<{ booking: BookingPassSummary; ticketToken?: string | null }> {
-  return apiJson<{ booking: BookingPassSummary; ticketToken?: string | null }>("/api/bookings", {
-    method: "POST",
-    body: JSON.stringify(payload),
-  });
+  return apiJson<{ booking: BookingPassSummary; ticketToken?: string | null }>(
+    "/api/bookings",
+    {
+      method: "POST",
+      body: JSON.stringify(payload),
+    },
+    DEFAULT_API_TIMEOUT_MS,
+    "Submitting enrollment"
+  );
 }
 
 export async function createPaymongoCheckoutOnServer(payload: Record<string, unknown>): Promise<{
@@ -255,10 +348,15 @@ export async function createPaymongoCheckoutOnServer(payload: Record<string, unk
   checkoutSessionId: string;
   checkoutUrl: string;
 }> {
-  return apiJson("/api/checkout", {
-    method: "POST",
-    body: JSON.stringify(payload),
-  });
+  return apiJson(
+    "/api/checkout",
+    {
+      method: "POST",
+      body: JSON.stringify(payload),
+    },
+    DEFAULT_API_TIMEOUT_MS,
+    "Opening FLYTX checkout"
+  );
 }
 
 export async function fetchTicketStatus(
@@ -266,12 +364,17 @@ export async function fetchTicketStatus(
   token: string
 ): Promise<{ pass: BookingPassSummary }> {
   const qs = new URLSearchParams({ bookingNumber });
-  return apiJson<{ pass: BookingPassSummary }>(`/api/bookings?${qs.toString()}`, {
-    method: "GET",
-    headers: {
-      "X-Ticket-Token": token,
+  return apiJson<{ pass: BookingPassSummary }>(
+    `/api/bookings?${qs.toString()}`,
+    {
+      method: "GET",
+      headers: {
+        "X-Ticket-Token": token,
+      },
     },
-  });
+    DEFAULT_API_TIMEOUT_MS,
+    "Verifying payment proof"
+  );
 }
 
 export async function createInquiryOnServer(payload: Record<string, unknown>): Promise<{
@@ -283,29 +386,49 @@ export async function createInquiryOnServer(payload: Record<string, unknown>): P
     createdAt: string;
   };
 }> {
-  return apiJson("/api/inquiries", {
-    method: "POST",
-    body: JSON.stringify(payload),
-  });
+  return apiJson(
+    "/api/inquiries",
+    {
+      method: "POST",
+      body: JSON.stringify(payload),
+    },
+    DEFAULT_API_TIMEOUT_MS,
+    "Sending FLYTX inquiry"
+  );
 }
 
 export async function portalApiCall<T = Record<string, unknown>>(payload: Record<string, unknown>): Promise<T> {
-  return apiJson<T>("/api/portal", {
-    method: "POST",
-    body: JSON.stringify(payload),
-  });
+  return apiJson<T>(
+    "/api/portal",
+    {
+      method: "POST",
+      body: JSON.stringify(payload),
+    },
+    DEFAULT_API_TIMEOUT_MS,
+    "Syncing training data"
+  );
 }
 
 export async function adminCheckSession(limit = 250, offset = 0): Promise<AdminSnapshotResponse> {
   const qs = new URLSearchParams({ limit: String(limit), offset: String(offset) });
-  return apiJson<AdminSnapshotResponse>(`/api/admin?${qs.toString()}`, { method: "GET" });
+  return apiJson<AdminSnapshotResponse>(
+    `/api/admin?${qs.toString()}`,
+    { method: "GET" },
+    DEFAULT_API_TIMEOUT_MS,
+    "Loading FLYTX records"
+  );
 }
 
 export async function adminPostAction(payload: Record<string, unknown>): Promise<AdminSnapshotResponse> {
-  return apiJson<AdminSnapshotResponse>("/api/admin", {
-    method: "POST",
-    body: JSON.stringify(payload),
-  });
+  return apiJson<AdminSnapshotResponse>(
+    "/api/admin",
+    {
+      method: "POST",
+      body: JSON.stringify(payload),
+    },
+    DEFAULT_API_TIMEOUT_MS,
+    labelForAdminPayload(payload)
+  );
 }
 
 export const TURNSTILE_SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY?.trim() || "";

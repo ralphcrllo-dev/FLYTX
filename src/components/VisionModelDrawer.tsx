@@ -138,7 +138,7 @@ export default function VisionModelDrawer({
       } else {
         setFeedback({
           kind: "err",
-          text: res.fallbackReason ?? "Connection failed — auto-falling back to local offline CV.",
+          text: res.fallbackReason ?? "Connection failed, falling back to local offline CV.",
         });
       }
     } finally {
@@ -232,7 +232,7 @@ export default function VisionModelDrawer({
             <div className="cvd-disclosure">
               <Icon name="shield" size={16} />
               <span>
-                Stored locally on this device only (browser localStorage), never synced to your account or database. Never use a Private API Key — only an <code>rf_</code> Publishable Key is accepted. Auto-falls back to local offline Canvas2D CV whenever offline, unconfigured, or timed out (max 1 seed call/clip).
+                Stored locally on this device only (browser localStorage), never synced to your account or database. Never use a Private API Key: only an <code>rf_</code> Publishable Key is accepted. Falls back to local offline Canvas2D CV whenever offline, unconfigured, or timed out (max 1 seed call/clip).
               </span>
             </div>
 

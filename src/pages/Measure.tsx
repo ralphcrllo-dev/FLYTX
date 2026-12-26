@@ -439,7 +439,7 @@ export default function Measure({
         const baseFloorY = (cvBaselineY ?? cvDims.h * 0.9) * sy;
 
         // Floor baseline reference
-        ctx.strokeStyle = "rgba(34, 197, 94, 0.55)";
+        ctx.strokeStyle = "rgba(56, 208, 242, 0.55)";
         ctx.setLineDash([5, 5]);
         ctx.lineWidth = 1.5;
         ctx.beginPath();
@@ -484,7 +484,17 @@ export default function Measure({
         const bx = (cssW - bw) / 2;
         const by = floorY - bh - liftPx;
 
-        ctx.strokeStyle = "rgba(34, 197, 94, 0.45)";
+        // Reference vertical plumb line matching Lift VBT & Sprint calibration stage
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.14)";
+        ctx.setLineDash([4, 6]);
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(cssW * 0.5, cssH * 0.14);
+        ctx.lineTo(cssW * 0.5, floorY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.strokeStyle = "rgba(56, 208, 242, 0.45)";
         ctx.setLineDash([5, 5]);
         ctx.lineWidth = 1.5;
         ctx.beginPath();
@@ -955,25 +965,25 @@ export default function Measure({
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    ctx.fillStyle = "#0b0d0a";
+    ctx.fillStyle = "#070a11";
     ctx.fillRect(0, 0, 720, 420);
-    ctx.strokeStyle = isRsiMode ? "#22c55e" : "#f97316";
+    ctx.strokeStyle = isRsiMode ? "#38d0f2" : "#f55422";
     ctx.lineWidth = 3;
     ctx.strokeRect(18, 18, 684, 384);
 
-    ctx.fillStyle = isRsiMode ? "#22c55e" : "#f97316";
+    ctx.fillStyle = isRsiMode ? "#38d0f2" : "#f55422";
     ctx.font = "700 18px sans-serif";
     ctx.fillText(
       subProtocol === "repeat_rsi_10_5"
-        ? "FA ZONE LAB · REPEAT 10/5 RSI (FT/GCT)"
+        ? "FLYTX LAB · REPEAT 10/5 RSI (FT/GCT)"
         : isRsiMode
-          ? `FA ZONE LAB · DEPTH JUMP RSI (${boxHeightCm} CM · FT/GCT)`
-          : `FA ZONE LAB · ${subProtocolLabel(subProtocol, verticalVariant).toUpperCase()}`,
+          ? `FLYTX LAB · DEPTH JUMP RSI (${boxHeightCm} CM · FT/GCT)`
+          : `FLYTX LAB · ${subProtocolLabel(subProtocol, verticalVariant).toUpperCase()}`,
       44,
       66
     );
 
-    ctx.fillStyle = "#ffffff";
+    ctx.fillStyle = "#f4f6fa";
     ctx.font = "800 84px monospace";
     if (isRsiMode && displayedRsi !== null) {
       ctx.fillText(`RSI ${displayedRsi.toFixed(2)}`, 44, 175);
@@ -985,7 +995,7 @@ export default function Measure({
       ctx.fillText(hero, 44, 175);
     }
 
-    ctx.fillStyle = "#9ba399";
+    ctx.fillStyle = "#8f9bb0";
     ctx.font = "600 24px monospace";
     const flightMsText = `${Math.round(baseMetrics.flightTimeSec * 1000)} ms flight`;
     const htText =
@@ -998,7 +1008,7 @@ export default function Measure({
       ctx.fillText(`${flightMsText} · ${displayedHeightIn.toFixed(1)} in (${displayedHeightCm.toFixed(1)} cm)`, 44, 226);
     }
 
-    ctx.fillStyle = "#7b8479";
+    ctx.fillStyle = "#8f9bb0";
     ctx.font = "500 16px sans-serif";
     ctx.fillText(`Offline Kinematics · ${activeDetectorModel} · ${fps} fps`, 44, 368);
 
@@ -1264,7 +1274,7 @@ export default function Measure({
                     </div>
                     <div className="ja-mode-card__foot">
                       <span>{sjCount} logged</span>
-                      <span className="ja-mode-go" style={{ color: "#38bdf8" }}>
+                      <span className="ja-mode-go" style={{ color: "#38d0f2" }}>
                         Start SJ <Icon name="chevron" size={16} />
                       </span>
                     </div>
@@ -1400,7 +1410,7 @@ export default function Measure({
                         ? "No attempts today"
                         : `${rsiToday.length} ${rsiToday.length === 1 ? "attempt" : "attempts"} today · Best ${rsiTodayBest?.toFixed(2)}`}
                     </span>
-                    <span className="ja-mode-go" style={{ color: "var(--fa-green)" }}>
+                    <span className="ja-mode-go" style={{ color: "var(--fx-state-cleared)" }}>
                       Start {boxDisplay(boxHeightCm)} RSI <Icon name="chevron" size={16} />
                     </span>
                   </div>
@@ -1634,13 +1644,11 @@ export default function Measure({
                         className="ja-video"
                       />
                     ) : (
-                      <div className="ja-demo-stage">
-                        <img
-                          src="/assets/photos/court.jpg"
-                          alt="FA Zone Jump Testing Floor"
-                          className="ja-demo-stage__bg"
-                        />
-                      </div>
+                      <div
+                        className="ja-demo-stage"
+                        role="img"
+                        aria-label="FLYTX calibrated dark telemetry grid stage"
+                      />
                     )}
 
                     {/* Live Canvas2D CV Overlay */}
@@ -1761,12 +1769,12 @@ export default function Measure({
                               )}
                             </div>
                             <div className="ja-hud-hero ja-hud-hero--rsi">
-                              <strong>{displayedRsi !== null ? displayedRsi.toFixed(2) : "—"}</strong>
+                              <strong>{displayedRsi !== null ? displayedRsi.toFixed(2) : "--"}</strong>
                             </div>
                             <div className="ja-hud-row ja-hud-row--3">
                               <div className="ja-hud-tile">
                                 <span>GROUND CONTACT</span>
-                                <strong>{displayedGctMs !== null ? `${displayedGctMs} ms` : "—"}</strong>
+                                <strong>{displayedGctMs !== null ? `${displayedGctMs} ms` : "--"}</strong>
                               </div>
                               <div className="ja-hud-tile">
                                 <span>FLIGHT TIME</span>
@@ -1823,12 +1831,12 @@ export default function Measure({
                   <div className="dcard" style={{ display: "grid", gap: "0.6rem" }}>
                     <img
                       src={cardUrl}
-                      alt="FA Zone Jump Telemetry HUD Card"
+                      alt="FLYTX Jump Telemetry HUD Card"
                       style={{ width: "100%", borderRadius: "0.5rem", border: "1px solid var(--fa-border)" }}
                     />
                     <a
                       href={cardUrl}
-                      download={`fazone-${subProtocol}-${displayedHeightCm}cm.png`}
+                      download={`flytx-${subProtocol}-${displayedHeightCm}cm.png`}
                       className="mini-pill is-active"
                       style={{ justifyContent: "center" }}
                     >
@@ -1874,10 +1882,10 @@ function drawAthleteOverlay(
 ) {
   const boxColor =
     phase === "airborne"
-      ? "#22c55e"
+      ? "#38d0f2"
       : phase === "takeoff" || phase === "landing"
-        ? "#f97316"
-        : "#38bdf8";
+        ? "#f55422"
+        : "#f5c451";
 
   // Bounding box
   ctx.strokeStyle = boxColor;
@@ -1897,9 +1905,9 @@ function drawAthleteOverlay(
   // Hip, Ankle & Toe horizontal marker lines + dots
   const cx = bx + bw * 0.5;
   const markers: [number, string, string][] = [
-    [hipY, "#f59e0b", "HIP"],
-    [ankleY, "#38bdf8", "ANKLE"],
-    [toeY, "#22c55e", "TOE"],
+    [hipY, "#f5a623", "HIP"],
+    [ankleY, "#38d0f2", "ANKLE"],
+    [toeY, "#f55422", "TOE"],
   ];
 
   ctx.lineWidth = 1.25;
@@ -1915,7 +1923,7 @@ function drawAthleteOverlay(
     ctx.arc(cx, my, 3.6, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.fillStyle = "rgba(11, 13, 10, 0.85)";
+    ctx.fillStyle = "rgba(7, 10, 17, 0.85)";
     ctx.fillRect(bx + bw + 4, my - 7, 42, 14);
     ctx.fillStyle = col;
     ctx.font = "700 8.5px monospace";
@@ -1924,7 +1932,7 @@ function drawAthleteOverlay(
   }
 
   // Phase badge above bbox
-  ctx.fillStyle = "rgba(11, 13, 10, 0.86)";
+  ctx.fillStyle = "rgba(7, 10, 17, 0.86)";
   ctx.fillRect(bx, Math.max(46, by - 20), 112, 17);
   ctx.fillStyle = boxColor;
   ctx.font = "800 9.5px monospace";

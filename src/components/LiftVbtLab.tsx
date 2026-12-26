@@ -59,9 +59,9 @@ function persistGuestLifts(items: LiftVbtSessionRecord[]): void {
 }
 
 function velocityColor(vMs: number, lossPct = 0, stopThreshold = 20): string {
-  if (lossPct >= stopThreshold || vMs < 0.45) return "#ef4444";
-  if (lossPct >= stopThreshold * 0.6 || vMs < 0.72) return "#f59e0b";
-  return "#22c55e";
+  if (lossPct >= stopThreshold || vMs < 0.45) return "#ff5470";
+  if (lossPct >= stopThreshold * 0.6 || vMs < 0.72) return "#f5a623";
+  return "#38d0f2";
 }
 
 function formatLoadDisplay(loadKg: number, unit: WeightUnit): string {
@@ -129,7 +129,7 @@ function RepDecayChart({
               x={padL - 8}
               y={y + 4}
               textAnchor="end"
-              fill="rgba(220,224,218,0.52)"
+              fill="rgba(205,212,224,0.52)"
               fontSize="10.5"
               fontFamily="var(--fa-mono)"
             >
@@ -145,7 +145,7 @@ function RepDecayChart({
         y1={cutoffY}
         x2={width - padR}
         y2={cutoffY}
-        stroke="#ef4444"
+        stroke="#ff5470"
         strokeWidth="1.5"
         strokeDasharray="5 4"
         strokeOpacity="0.75"
@@ -154,7 +154,7 @@ function RepDecayChart({
         x={width - padR}
         y={Math.max(11, cutoffY - 4)}
         textAnchor="end"
-        fill="#fca5a5"
+        fill="#ff9bad"
         fontSize="10"
         fontFamily="var(--fa-mono)"
       >
@@ -173,7 +173,7 @@ function RepDecayChart({
               x={x + barW / 2}
               y={Math.max(12, y - 5)}
               textAnchor="middle"
-              fill="#f8fafc"
+              fill="#f4f6fa"
               fontSize="10.5"
               fontWeight="700"
               fontFamily="var(--fa-mono)"
@@ -184,7 +184,7 @@ function RepDecayChart({
               x={x + barW / 2}
               y={height - 10}
               textAnchor="middle"
-              fill="rgba(220,224,218,0.65)"
+              fill="rgba(205,212,224,0.65)"
               fontSize="10.5"
             >
               R{rep.repNumber}
@@ -444,7 +444,7 @@ export default function LiftVbtLab({
 
       if (sourceMode === "demo") {
         // Subtle matte calibrated backdrop grid
-        ctx.fillStyle = "#090c08";
+        ctx.fillStyle = "#070a11";
         ctx.fillRect(0, 0, cssW, cssH);
         ctx.strokeStyle = "rgba(255,255,255,0.05)";
         ctx.lineWidth = 1;
@@ -513,7 +513,7 @@ export default function LiftVbtLab({
           ctx.strokeStyle =
             upVel > 0.06
               ? velocityColor(upVel, lossEst, stopLossPct)
-              : "rgba(148, 163, 184, 0.42)";
+              : "rgba(143, 155, 176, 0.42)";
           ctx.beginPath();
           ctx.moveTo(toStageX(a.x), toStageY(a.y));
           ctx.lineTo(toStageX(b.x), toStageY(b.y));
@@ -528,12 +528,12 @@ export default function LiftVbtLab({
           const radius = Math.max(28, Math.min(54, cssW * 0.13 * (plateMm / 450)));
 
           // Plate fill & steel hub
-          ctx.fillStyle = "rgba(15, 23, 18, 0.85)";
+          ctx.fillStyle = "rgba(13, 17, 27, 0.85)";
           ctx.beginPath();
           ctx.arc(px, py, radius, 0, Math.PI * 2);
           ctx.fill();
 
-          ctx.strokeStyle = "#22c55e";
+          ctx.strokeStyle = "#f55422";
           ctx.lineWidth = 2.2;
           ctx.beginPath();
           ctx.arc(px, py, radius, 0, Math.PI * 2);
@@ -546,14 +546,14 @@ export default function LiftVbtLab({
           ctx.stroke();
 
           // Bounding box around plate
-          ctx.strokeStyle = "rgba(56, 189, 248, 0.9)";
+          ctx.strokeStyle = "rgba(56, 208, 242, 0.9)";
           ctx.lineWidth = 1.6;
           ctx.strokeRect(px - radius - 3, py - radius - 3, (radius + 3) * 2, (radius + 3) * 2);
 
           // Plate label pill
-          ctx.fillStyle = "rgba(11, 13, 10, 0.88)";
+          ctx.fillStyle = "rgba(7, 10, 17, 0.88)";
           ctx.fillRect(px - 36, py - radius - 22, 72, 16);
-          ctx.fillStyle = "#38bdf8";
+          ctx.fillStyle = "#38d0f2";
           ctx.font = "700 10px monospace";
           ctx.textAlign = "center";
           ctx.fillText(`${plateMm}mm PLATE`, px, py - radius - 10);
@@ -564,7 +564,7 @@ export default function LiftVbtLab({
           );
           if (activeRep) {
             const col = velocityColor(activeRep.meanVelMs, activeRep.velocityLossPct, stopLossPct);
-            ctx.fillStyle = "rgba(11, 13, 10, 0.88)";
+            ctx.fillStyle = "rgba(7, 10, 17, 0.88)";
             ctx.fillRect(px + radius + 10, py - 14, 92, 26);
             ctx.strokeStyle = col;
             ctx.lineWidth = 1;
@@ -614,19 +614,19 @@ export default function LiftVbtLab({
           const cy = frame.center.y * sy;
           const rad = (frame.diameterPx * 0.5) * ((sx + sy) * 0.5);
 
-          ctx.strokeStyle = "#38bdf8";
+          ctx.strokeStyle = "#38d0f2";
           ctx.lineWidth = 2;
           ctx.strokeRect(bx, by, bw, bh);
 
-          ctx.strokeStyle = "#22c55e";
+          ctx.strokeStyle = "#f55422";
           ctx.lineWidth = 2;
           ctx.beginPath();
           ctx.arc(cx, cy, Math.max(8, rad), 0, Math.PI * 2);
           ctx.stroke();
 
-          ctx.fillStyle = "rgba(11,13,10,0.85)";
+          ctx.fillStyle = "rgba(7,10,17,0.85)";
           ctx.fillRect(bx, Math.max(4, by - 18), 86, 16);
-          ctx.fillStyle = "#38bdf8";
+          ctx.fillStyle = "#38d0f2";
           ctx.font = "700 10px monospace";
           ctx.textAlign = "left";
           ctx.fillText(`${plateMm}mm ${Math.round(frame.confidence * 100)}%`, bx + 4, Math.max(15, by - 6));
@@ -680,7 +680,7 @@ export default function LiftVbtLab({
       if (res.fallbackReason) setFallbackNote(res.fallbackReason);
       setSourceLabel(label);
     } catch {
-      setFallbackNote("Video analysis failed — try a brighter perpendicular clip or run the calibrated demo.");
+      setFallbackNote("Video analysis failed. Try a brighter perpendicular clip or run the calibrated demo.");
     } finally {
       setAnalyzing(false);
     }
@@ -856,7 +856,7 @@ export default function LiftVbtLab({
       ? { label: "verified", tone: "is-good", note: "Sánchez-Medina 2017 MV quadratic" }
       : analysis.e1RmMethod === "estimated_linear"
         ? { label: "estimated", tone: "is-warn", note: "Provisional linear slope" }
-        : { label: "N/A", tone: "is-neutral", note: "Ballistic / Olympic — track PV & MV" };
+        : { label: "N/A", tone: "is-neutral", note: "Ballistic / Olympic: track PV & MV" };
 
   const loadDisplayVal = weightUnit === "lb" ? Math.round(kgToLb(loadKg)) : Math.round(loadKg * 10) / 10;
   const hitStopThreshold = analysis.velocityLossPct >= stopLossPct;
@@ -1143,28 +1143,28 @@ export default function LiftVbtLab({
                 <div className="vbt-hud-grid">
                   <div className="vbt-hud-tile">
                     <span>MEAN VEL</span>
-                    <strong style={{ color: "#22c55e" }}>
-                      {analysis.bestMeanVelMs !== null ? `${analysis.bestMeanVelMs.toFixed(2)}` : "—"}
+                    <strong style={{ color: "#38d0f2" }}>
+                      {analysis.bestMeanVelMs !== null ? `${analysis.bestMeanVelMs.toFixed(2)}` : "--"}
                     </strong>
                     <small>m/s best</small>
                   </div>
                   <div className="vbt-hud-tile">
                     <span>PEAK VEL</span>
                     <strong>
-                      {analysis.peakVelMs !== null ? `${analysis.peakVelMs.toFixed(2)}` : "—"}
+                      {analysis.peakVelMs !== null ? `${analysis.peakVelMs.toFixed(2)}` : "--"}
                     </strong>
                     <small>m/s</small>
                   </div>
                   <div className="vbt-hud-tile">
                     <span>VEL LOSS</span>
-                    <strong style={{ color: hitStopThreshold ? "#ef4444" : "#f59e0b" }}>
+                    <strong style={{ color: hitStopThreshold ? "#ff5470" : "#f5a623" }}>
                       {analysis.velocityLossPct.toFixed(1)}%
                     </strong>
                     <small>{hitStopThreshold ? `>= ${stopLossPct}% stop` : `limit ${stopLossPct}%`}</small>
                   </div>
                   <div className="vbt-hud-tile">
                     <span>ROM</span>
-                    <strong>{analysis.avgRomCm !== null ? `${analysis.avgRomCm.toFixed(1)}` : "—"}</strong>
+                    <strong>{analysis.avgRomCm !== null ? `${analysis.avgRomCm.toFixed(1)}` : "--"}</strong>
                     <small>cm avg</small>
                   </div>
                   <div className="vbt-hud-tile">

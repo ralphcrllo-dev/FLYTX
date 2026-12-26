@@ -1,8 +1,15 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { AthleteTier, EquipmentTrack } from "../../shared/catalog";
+import FlytxLoader from "../components/FlytxLoader";
+import FlytxLogoMark from "../components/FlytxLogoMark";
 import { Icon } from "../components/Icons";
 import TrainingStackCalendar from "../components/TrainingStackCalendar";
-import { FLAGSHIP_PROGRAM, peso } from "../data";
+import {
+  BOOKING_PROGRAMS,
+  getUnlockedTiersForProgram,
+  peso,
+} from "../data";
+import type { DunkAttemptOutcome } from "../data/flightDiagnosis";
 import { advanceWorkoutDay, resolveDayWorkout } from "../data/programSystem";
 import { computeReadinessScore } from "../data/recoveryEngine";
 import {
@@ -22,6 +29,7 @@ import {
   listSprintSessions,
   listStackPlanEntries,
   listWorkoutSessions,
+  logDunkAttempt,
   saveAppPreferences,
   saveCachedAccountSession,
   saveJumpMeasurementLocal,
@@ -31,6 +39,7 @@ import {
   saveStackPlanEntryLocal,
   saveWorkoutSessionLocal,
   updateAthleteProfileLocal,
+  updateProfileFlightTargets,
   type AppPreferencesRecord,
   type AthleteProfileLocal,
   type JointZoneId,
@@ -83,6 +92,7 @@ export default function AppWorkspace({
   const [workspaceError, setWorkspaceError] = useState<string | null>(null);
   const [syncError, setSyncError] = useState<string | null>(null);
   const [syncingNow, setSyncingNow] = useState(false);
+  const [manualSyncing, setManualSyncing] = useState(false);
 
   const [prefs, setPrefs] = useState<AppPreferencesRecord | null>(null);
   const [profile, setProfile] = useState<AthleteProfileLocal | null>(null);
@@ -140,10 +150,19 @@ export default function AppWorkspace({
         st.filter((x) => x.syncStatus === "pending").length +
         cList.filter((x) => x.syncStatus === "pending").length;
 
+      const unlocked = getUnlockedTiersForProgram(acc.paidProgramId);
+      const effectiveProf =
+        unlocked.length > 0 && !unlocked.includes(prof.tier)
+          ? (await updateAthleteProfileLocal(prof.id, {
+              tier: unlocked[unlocked.length - 1] ?? "beginner",
+              currentWeek: 1,
+              currentDay: 1,
+            })) ?? prof
+          : prof;
       setPrefs(p);
-      setProfile(prof);
-      setRunnerWeek(prof.currentWeek);
-      setRunnerDay(prof.currentDay);
+      setProfile(effectiveProf);
+      setRunnerWeek(effectiveProf.currentWeek);
+      setRunnerDay(effectiveProf.currentDay);
       setWorkouts(w);
       setMeasurements(j);
       setLiftSessions(l);
@@ -269,8 +288,14 @@ export default function AppWorkspace({
   }, [account, isOnline, loadLocalWorkspace, onAccountChange]);
 
   const flushSyncWithFeedback = useCallback(
-    async (profileId: string, activeAccount: PublicAthleteAccount, reloadAfter = false) => {
+    async (
+      profileId: string,
+      activeAccount: PublicAthleteAccount,
+      reloadAfter = false,
+      isManual = false
+    ) => {
       setSyncingNow(true);
+      if (isManual) setManualSyncing(true);
       try {
         const res = await flushOfflineSyncQueue(profileId, (payload) =>
           portalApiCall({ action: "sync_offline_state", ...payload })
@@ -287,6 +312,7 @@ export default function AppWorkspace({
         setSyncError(`${message} Your logs remain safely saved offline.`);
       } finally {
         setSyncingNow(false);
+        if (isManual) setManualSyncing(false);
       }
     },
     [loadLocalWorkspace]
@@ -336,6 +362,11 @@ export default function AppWorkspace({
     });
   }, [todayCheckin]);
 
+  const unlockedTiers = useMemo<readonly AthleteTier[]>(
+    () => (account?.hasPaidAccess ? getUnlockedTiersForProgram(account.paidProgramId) : []),
+    [account?.hasPaidAccess, account?.paidProgramId]
+  );
+
   const activePlan = useMemo(() => {
     if (!profile) return null;
     return resolveDayWorkout({
@@ -353,9 +384,12 @@ export default function AppWorkspace({
   if (checkingAccess) {
     return (
       <div className="flow">
-        <div className="flow-inner empty-state">
-          <p className="muted">Loading FA Zone App...</p>
-        </div>
+        <FlytxLoader
+          mode="overlay"
+          label="Loading FLYTX training workspace"
+          sublabel="Syncing local progress and account status"
+          visible
+        />
       </div>
     );
   }
@@ -366,10 +400,10 @@ export default function AppWorkspace({
       <div className="flow">
         <div className="flow-inner" style={{ maxWidth: "34rem" }}>
           <div className="gate-card">
-            <div className="gate-card__icon">
-              <Icon name="lock" size={30} />
-            </div>
-            <h1 className="gate-card__title">Sign in to open the FA Zone App</h1>
+            <span className="fx-emblem-badge">
+              <FlytxLogoMark decorative width={32} height={26} />
+            </span>
+            <h1 className="gate-card__title">Sign in to open FLYTX</h1>
             <p className="muted" style={{ margin: 0, lineHeight: 1.55 }}>
               Sign in with your athlete account email and password. Paid accounts work online and when signal drops at the court.
             </p>
@@ -393,13 +427,13 @@ export default function AppWorkspace({
       <div className="flow">
         <div className="flow-inner" style={{ maxWidth: "36rem" }}>
           <div className="gate-card">
-            <div className="gate-card__icon is-warn">
-              <Icon name="lock" size={30} />
-            </div>
+            <span className="fx-emblem-badge">
+              <FlytxLogoMark decorative width={32} height={26} />
+            </span>
             <h1 className="gate-card__title">
               {account.pendingBookingNumber
                 ? "Your payment reference is under review"
-                : "Unlock the FA Zone Jump System"}
+                : "Unlock the FLYTX Jump System"}
             </h1>
             <span className="inline-status-chip inline-status-chip--warn">
               {account.pendingBookingNumber ? "Payment Pending Verification" : "One-Time Unlock Required"}
@@ -409,11 +443,11 @@ export default function AppWorkspace({
                 <>
                   Ticket <strong style={{ color: "var(--fa-green)", fontFamily: "var(--fa-mono)" }}>{account.pendingBookingNumber}</strong>{" "}
                   (Ref: <strong style={{ fontFamily: "var(--fa-mono)" }}>{account.pendingPaymentRef}</strong>) is waiting for Admin confirmation.
-                  Once confirmed, all workouts, Jump &amp; RSI Analyzer, and fueling plans unlock automatically.
+                  Once confirmed, your unlocked tier, Jump &amp; RSI Analyzer, and fueling plans open in your account.
                 </>
               ) : (
                 <>
-                  Signed in as <strong>{account.email}</strong>. Your account has not completed the one-time website payment yet. Complete payment to unlock Beginner, Intermediate, and Advanced workouts, Jump Analyzer, and Recovery Fueling.
+                  Signed in as <strong>{account.email}</strong>. Choose Beginner, Intermediate, or Advanced below to unlock guided workouts, Jump Analyzer, and Recovery Fueling.
                 </>
               )}
             </p>
@@ -441,13 +475,18 @@ export default function AppWorkspace({
                   {refreshingPayStatus ? "Checking Status..." : "Refresh Unlock Status"}
                 </button>
               ) : (
-                <button
-                  type="button"
-                  className="fa-btn fa-btn--primary fa-btn--block fa-btn--large"
-                  onClick={() => go("enroll")}
-                >
-                  Pay One-Time Access ({peso(FLAGSHIP_PROGRAM.price)}) →
-                </button>
+                <div className="fx-gate-tier-grid">
+                  {BOOKING_PROGRAMS.map((prog) => (
+                    <button
+                      key={prog.id}
+                      type="button"
+                      className={`fa-btn ${prog.featured ? "fa-btn--primary" : "fa-btn--ghost"} fa-btn--block`}
+                      onClick={() => go("enroll", `tier=${prog.tier}`)}
+                    >
+                      Unlock {prog.tierLabel} · {peso(prog.price)} ({prog.discountPercent}% OFF)
+                    </button>
+                  ))}
+                </div>
               )}
 
               <button
@@ -510,6 +549,26 @@ export default function AppWorkspace({
 
   const handleUpdateProfile = async (patch: Partial<Omit<AthleteProfileLocal, "id" | "accountId">>) => {
     const updated = await updateAthleteProfileLocal(profile.id, patch);
+    if (updated) {
+      setProfile(updated);
+      syncAfterWrite();
+    }
+  };
+
+  const handleLogDunkAttempt = async (outcome: DunkAttemptOutcome, note?: string) => {
+    const updated = await logDunkAttempt(profile.id, outcome, note);
+    if (updated) {
+      setProfile(updated);
+      syncAfterWrite();
+    }
+  };
+
+  const handleUpdateFlightTargets = async (targets: {
+    dunkLineCm?: number;
+    squat1RmKg?: number | null;
+    standingReachCm?: number;
+  }) => {
+    const updated = await updateProfileFlightTargets(profile.id, targets);
     if (updated) {
       setProfile(updated);
       syncAfterWrite();
@@ -646,7 +705,70 @@ export default function AppWorkspace({
 
   return (
     <div className="app-workspace">
+      <FlytxLoader
+        mode="overlay"
+        label="Loading FLYTX training workspace"
+        sublabel="Syncing logs with your cloud account"
+        visible={manualSyncing}
+      />
       <div className="app-workspace__inner">
+        {/* Compact FLYTX Workspace Header & Secondary Recovery/Sync Bar */}
+        <header
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: "0.75rem",
+            flexWrap: "wrap",
+            paddingBottom: "0.75rem",
+            marginBottom: "0.9rem",
+            borderBottom: "1px solid var(--fa-border)",
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: "0.55rem" }}>
+            <span className="fx-emblem-badge fx-emblem-badge--sm">
+              <FlytxLogoMark decorative width={20} height={16} />
+            </span>
+            <span
+              style={{
+                fontWeight: 800,
+                fontSize: "0.98rem",
+                letterSpacing: "0.06em",
+                color: "var(--fa-white)",
+              }}
+            >
+              FLYTX
+            </span>
+          </div>
+          <div style={{ display: "flex", alignItems: "center", gap: "0.4rem", flexWrap: "wrap" }}>
+            <button
+              type="button"
+              className={`mini-pill ${activeTab === "recovery" ? "is-active" : ""}`}
+              onClick={() => {
+                setRunnerOpen(false);
+                setActiveTab(activeTab === "recovery" ? "today" : "recovery");
+              }}
+            >
+              <Icon name="moon" size={14} />
+              Recovery
+            </button>
+            <button
+              type="button"
+              className="mini-pill"
+              disabled={!isOnline || syncingNow}
+              onClick={() => {
+                if (account && profile) {
+                  void flushSyncWithFeedback(profile.id, account, true, true);
+                }
+              }}
+              title="Sync workouts and tests to cloud"
+            >
+              <Icon name="refresh" size={14} />
+              {manualSyncing ? "Syncing..." : "Cloud Sync"}
+            </button>
+          </div>
+        </header>
+
         {syncError && (
           <div className="error-box" role="status" style={{ marginBottom: "0.9rem", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.75rem", flexWrap: "wrap" }}>
             <span>{syncError}</span>
@@ -656,7 +778,7 @@ export default function AppWorkspace({
                 className="fa-btn fa-btn--ghost fa-btn--small"
                 disabled={syncingNow || !isOnline}
                 onClick={() => {
-                  if (account && profile) void flushSyncWithFeedback(profile.id, account, false);
+                  if (account && profile) void flushSyncWithFeedback(profile.id, account, false, true);
                 }}
               >
                 {syncingNow ? "Syncing..." : "Retry Sync"}
@@ -686,7 +808,17 @@ export default function AppWorkspace({
             isIos={isIosDevice()}
             isStandalone={isRunningStandalone()}
             stackPlans={stackPlans}
-            onChangeTier={(tier: AthleteTier) => void handleUpdateProfile({ tier, currentWeek: 1, currentDay: 1 })}
+            measurements={measurements}
+            liftSessions={liftSessions}
+            unlockedTiers={unlockedTiers}
+            onUpgradeTier={(tier: AthleteTier) => go("enroll", `tier=${tier}`)}
+            onChangeTier={(tier: AthleteTier) => {
+              if (!unlockedTiers.includes(tier)) {
+                go("enroll", `tier=${tier}`);
+                return;
+              }
+              void handleUpdateProfile({ tier, currentWeek: 1, currentDay: 1 });
+            }}
             onChangeTrack={(equipmentTrack: EquipmentTrack) => void handleUpdateProfile({ equipmentTrack })}
             onToggleGameDay={async () => {
               const next = await saveAppPreferences({ gameDayActive: !prefs.gameDayActive });
@@ -716,6 +848,9 @@ export default function AppWorkspace({
             onOpenAnalyzer={() => openLabSuite("jump")}
             onOpenLabSuite={openLabSuite}
             onOpenPlanner={() => setActiveTab("planner")}
+            onOpenRecovery={() => setActiveTab("recovery")}
+            onLogDunkAttempt={handleLogDunkAttempt}
+            onUpdateFlightTargets={handleUpdateFlightTargets}
             onToggleStackEntry={(entry) =>
               handleSaveStackPlanEntry({
                 ...entry,
@@ -749,7 +884,15 @@ export default function AppWorkspace({
             activeRunnerOpen={runnerOpen}
             initialWeek={runnerWeek}
             initialDay={runnerDay}
-            onChangeTier={(tier) => void handleUpdateProfile({ tier, currentWeek: 1, currentDay: 1 })}
+            unlockedTiers={unlockedTiers}
+            onUpgradeTier={(tier: AthleteTier) => go("enroll", `tier=${tier}`)}
+            onChangeTier={(tier) => {
+              if (!unlockedTiers.includes(tier)) {
+                go("enroll", `tier=${tier}`);
+                return;
+              }
+              void handleUpdateProfile({ tier, currentWeek: 1, currentDay: 1 });
+            }}
             onSetRecallLevel={(exId, lvl) =>
               void handleUpdateProfile({ recallLevels: { ...profile.recallLevels, [exId]: lvl } })
             }
@@ -785,14 +928,25 @@ export default function AppWorkspace({
         )}
 
         {activeTab === "recovery" && (
-          <RecoveryView
-            profile={profile}
-            todayCheckin={todayCheckin}
-            recentCheckins={recentCheckins}
-            readiness={readiness}
-            onSaveCheckin={handleSaveCheckin}
-            onUpdateWakeTime={(wakeTime) => void handleUpdateProfile({ wakeTime })}
-          />
+          <div style={{ display: "grid", gap: "0.75rem" }}>
+            <div>
+              <button
+                type="button"
+                className="fa-btn fa-btn--ghost fa-btn--small"
+                onClick={() => setActiveTab("today")}
+              >
+                <Icon name="back" size={14} /> Back to Today
+              </button>
+            </div>
+            <RecoveryView
+              profile={profile}
+              todayCheckin={todayCheckin}
+              recentCheckins={recentCheckins}
+              readiness={readiness}
+              onSaveCheckin={handleSaveCheckin}
+              onUpdateWakeTime={(wakeTime) => void handleUpdateProfile({ wakeTime })}
+            />
+          </div>
         )}
 
         {activeTab === "progress" && (
@@ -808,6 +962,8 @@ export default function AppWorkspace({
             sprintSessions={sprintSessions}
             stackPlans={stackPlans}
             onUpdateProfile={handleUpdateProfile}
+            onUpdateFlightTargets={handleUpdateFlightTargets}
+            onLogDunkAttempt={handleLogDunkAttempt}
             onToggleWeightUnit={async () => {
               const next = await saveAppPreferences({ weightUnit: prefs.weightUnit === "kg" ? "lb" : "kg" });
               setPrefs(next);
@@ -825,15 +981,18 @@ export default function AppWorkspace({
         )}
       </div>
 
-      {/* Bottom 6-Tab App Bar */}
-      <nav className="app-bottom-nav" aria-label="Training App navigation">
+      {/* Bottom 5-Tab Primary App Bar */}
+      <nav
+        className="app-bottom-nav"
+        aria-label="FLYTX navigation"
+        style={{ gridTemplateColumns: "repeat(5, minmax(0, 1fr))" }}
+      >
         {(
           [
             { id: "today", label: "Today", icon: "zap" },
-            { id: "planner", label: "Stack Plan", icon: "calendar" },
+            { id: "planner", label: "Plan", icon: "calendar" },
             { id: "workouts", label: "Workouts", icon: "dumbbell" },
             { id: "analyzer", label: "Lab", icon: "jump" },
-            { id: "recovery", label: "Recovery", icon: "moon" },
             { id: "progress", label: "Progress", icon: "chart" },
           ] as const
         ).map((tab) => {

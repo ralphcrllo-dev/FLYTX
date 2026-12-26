@@ -1,0 +1,410 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-26T02:18:00.000Z",
+  "title": "Design System: FLYTX",
+  "extensions": {
+    "colorMeta": {
+      "midnight-canvas": {
+        "role": "neutral",
+        "displayName": "Midnight Canvas",
+        "canonical": "oklch(14.5% 0.0163 264.8)",
+        "tonalRamp": [
+          "#05070c",
+          "#070a11",
+          "#0d111b",
+          "#141925",
+          "#1c2231",
+          "#333d52",
+          "#697791",
+          "#cfd5e2"
+        ]
+      },
+      "arena-surface": {
+        "role": "neutral",
+        "displayName": "Arena Surface",
+        "canonical": "oklch(17.9% 0.0217 267.4)",
+        "tonalRamp": [
+          "#070a11",
+          "#0d111b",
+          "#141925",
+          "#1c2231",
+          "#283044",
+          "#46526d",
+          "#8190ab",
+          "#e2e6ef"
+        ]
+      },
+      "card-surface": {
+        "role": "neutral",
+        "displayName": "Card Surface",
+        "canonical": "oklch(21.4% 0.0250 266.8)",
+        "tonalRamp": [
+          "#090d16",
+          "#101521",
+          "#141925",
+          "#1c2231",
+          "#2b344a",
+          "#4a5673",
+          "#8896b0",
+          "#e6e9f2"
+        ]
+      },
+      "raised-surface": {
+        "role": "neutral",
+        "displayName": "Raised Surface",
+        "canonical": "oklch(25.3% 0.0299 267.4)",
+        "tonalRamp": [
+          "#0b0f1a",
+          "#141925",
+          "#1c2231",
+          "#262e42",
+          "#343f59",
+          "#546385",
+          "#91a0ba",
+          "#edf0f7"
+        ]
+      },
+      "net-white": {
+        "role": "neutral",
+        "displayName": "Net White",
+        "canonical": "oklch(97.3% 0.0057 264.5)",
+        "tonalRamp": [
+          "#111622",
+          "#2b3345",
+          "#515c73",
+          "#7b869c",
+          "#a7b1c2",
+          "#cdd4e0",
+          "#e8ecf4",
+          "#f4f6fa"
+        ]
+      },
+      "cool-ink": {
+        "role": "neutral",
+        "displayName": "Cool Ink",
+        "canonical": "oklch(86.8% 0.0182 261.3)",
+        "tonalRamp": [
+          "#121824",
+          "#273144",
+          "#435069",
+          "#65748f",
+          "#8f9bb0",
+          "#b2bccd",
+          "#cdd4e0",
+          "#edf0f6"
+        ]
+      },
+      "telemetry-muted": {
+        "role": "neutral",
+        "displayName": "Telemetry Muted",
+        "canonical": "oklch(68.7% 0.0339 261.7)",
+        "tonalRamp": [
+          "#0f1522",
+          "#1e273a",
+          "#32405a",
+          "#4c5c7a",
+          "#6c7c99",
+          "#8f9bb0",
+          "#bcc5d6",
+          "#e6eaf2"
+        ]
+      },
+      "rim-vermilion": {
+        "role": "primary",
+        "displayName": "Rim Vermilion",
+        "canonical": "oklch(66.0% 0.2055 36.5)",
+        "tonalRamp": [
+          "#2d0c04",
+          "#5c1808",
+          "#8f260c",
+          "#bf3106",
+          "#e34414",
+          "#f55422",
+          "#ff8459",
+          "#ffd5c6"
+        ]
+      },
+      "rim-vermilion-bright": {
+        "role": "primary",
+        "displayName": "Rim Vermilion Bright",
+        "canonical": "oklch(70.6% 0.1905 38.5)",
+        "tonalRamp": [
+          "#331006",
+          "#66200b",
+          "#9b3010",
+          "#cc3d13",
+          "#f05324",
+          "#ff6c3a",
+          "#ff9975",
+          "#ffded2"
+        ]
+      },
+      "floodlight-gold": {
+        "role": "secondary",
+        "displayName": "Floodlight Gold",
+        "canonical": "oklch(84.3% 0.1412 85.5)",
+        "tonalRamp": [
+          "#2b1e02",
+          "#563c05",
+          "#875904",
+          "#b87c0c",
+          "#dea328",
+          "#f5c451",
+          "#fae095",
+          "#fef3cf"
+        ]
+      },
+      "altitude-cyan": {
+        "role": "tertiary",
+        "displayName": "Altitude Ice Cyan",
+        "canonical": "oklch(79.5% 0.1297 216.9)",
+        "tonalRamp": [
+          "#04212c",
+          "#064054",
+          "#036396",
+          "#0b8ab8",
+          "#1ab2db",
+          "#38d0f2",
+          "#86e4f8",
+          "#d7f6fd"
+        ]
+      },
+      "fatigue-amber": {
+        "role": "tertiary",
+        "displayName": "Fatigue Amber",
+        "canonical": "oklch(78.4% 0.1587 73.0)",
+        "tonalRamp": [
+          "#2e1c02",
+          "#5c3905",
+          "#8a5a05",
+          "#bd790c",
+          "#df9118",
+          "#f5a623",
+          "#f8c66f",
+          "#fee8be"
+        ]
+      },
+      "pain-crimson": {
+        "role": "tertiary",
+        "displayName": "Pain Rose-Crimson",
+        "canonical": "oklch(68.6% 0.2061 15.0)",
+        "tonalRamp": [
+          "#30060f",
+          "#640c1f",
+          "#981230",
+          "#be123c",
+          "#e12d54",
+          "#ff5470",
+          "#ff9bad",
+          "#ffd8e0"
+        ]
+      },
+      "chalk-light": {
+        "role": "neutral",
+        "displayName": "Net Chalk",
+        "canonical": "oklch(96.9% 0.0045 258.3)",
+        "tonalRamp": [
+          "#151b26",
+          "#313b4e",
+          "#546078",
+          "#7b869c",
+          "#a5aec0",
+          "#cad0dc",
+          "#e4e8ef",
+          "#f3f5f8"
+        ]
+      },
+      "chalk-ink": {
+        "role": "neutral",
+        "displayName": "Chalk Ink",
+        "canonical": "oklch(16.5% 0.0222 267.2)",
+        "tonalRamp": [
+          "#070a11",
+          "#0a0e18",
+          "#151d2e",
+          "#2b364d",
+          "#495366",
+          "#737e93",
+          "#aeb6c7",
+          "#e6eaf2"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Hero headline (HEIGHT IS OPTIONAL. FLIGHT IS TRAINED.)."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Section headers and quiz step titles."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Card headings and interactive panel titles."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Prose, descriptions, form labels, and FAQ answers."
+      },
+      "mono": {
+        "displayName": "Mono Telemetry",
+        "purpose": "Tabular measurements, rim ticks, timers, and scoreboard labels."
+      }
+    },
+    "shadows": [
+      {
+        "name": "flat-hairline",
+        "value": "none",
+        "purpose": "Tonal surface elevation and 1px hairline borders replace drop shadows."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Primary reveal, snap, tab, and accordion curve."
+      },
+      {
+        "name": "dur-tap",
+        "value": "120ms",
+        "purpose": "Press feedback."
+      },
+      {
+        "name": "dur-hover",
+        "value": "160ms",
+        "purpose": "Button and card hover transitions."
+      },
+      {
+        "name": "dur-tab",
+        "value": "220ms",
+        "purpose": "Anchor-positioned tab underline motion."
+      },
+      {
+        "name": "dur-faq",
+        "value": "260ms",
+        "purpose": "Exclusive details accordion height transition."
+      },
+      {
+        "name": "dur-rail",
+        "value": "420ms",
+        "purpose": "Scoreboard ghost-to-lit rail snap."
+      },
+      {
+        "name": "dur-reveal",
+        "value": "520ms",
+        "purpose": "Directional IntersectionObserver section reveals."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "36rem"
+      },
+      {
+        "name": "md",
+        "value": "56rem"
+      },
+      {
+        "name": "lg",
+        "value": "64rem"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "High-contrast Rim Vermilion CTA for primary assessment and unlock actions.",
+      "html": "<button type=\"button\" class=\"ds-btn-primary\">Start Free Assessment <svg width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\"><path d=\"m9 6 6 6-6 6\"/></svg></button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 3rem; padding: 0.72rem 1.45rem; border: 1px solid var(--fx-accent, #f55422); border-radius: 0.45rem; background: var(--fx-accent, #f55422); color: var(--fx-accent-ink, #070a11); font-family: 'Barlow', sans-serif; font-size: 0.94rem; font-weight: 700; cursor: pointer; transition: background-color 160ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-btn-primary:hover { background: var(--fx-accent-hover, #ff6c3a); border-color: var(--fx-accent-hover, #ff6c3a); } .ds-btn-primary:focus-visible { outline: 2px solid #f5c451; outline-offset: 2px; } .ds-btn-primary:active { transform: scale(0.985); }"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Secondary dark-surface action button with SC 1.4.11 control border.",
+      "html": "<button type=\"button\" class=\"ds-btn-ghost\">Unlock FLYTX · ₱499</button>",
+      "css": ".ds-btn-ghost { display: inline-flex; align-items: center; justify-content: center; min-height: 3rem; padding: 0.72rem 1.45rem; border: 1px solid rgba(244, 246, 250, 0.36); border-radius: 0.45rem; background: var(--fx-surface-2, #141925); color: var(--fx-ink-1, #f4f6fa); font-family: 'Barlow', sans-serif; font-size: 0.94rem; font-weight: 700; cursor: pointer; transition: background-color 160ms cubic-bezier(0.16, 1, 0.3, 1), border-color 160ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-btn-ghost:hover { background: var(--fx-surface-raised, #1c2231); border-color: rgba(244, 246, 250, 0.6); } .ds-btn-ghost:focus-visible { outline: 2px solid #f55422; outline-offset: 2px; } .ds-btn-ghost:active { transform: scale(0.985); }"
+    },
+    {
+      "name": "Flight Goal Card",
+      "kind": "card",
+      "refersTo": "card-goal",
+      "description": "Step-1 diagnostic goal selector card with vermilion sparkline and stationary outer hit-box.",
+      "html": "<button type=\"button\" class=\"ds-goal-outer\"><span class=\"ds-goal-surface\"><span class=\"ds-goal-top\"><svg viewBox=\"0 0 120 44\" width=\"52\" height=\"20\"><path d=\"M4 38 L116 30\" fill=\"none\" stroke=\"rgba(244,246,250,0.22)\" stroke-width=\"2\" stroke-dasharray=\"3 3\"/><path d=\"M4 38 C42 36, 70 12, 116 6\" fill=\"none\" stroke=\"#f55422\" stroke-width=\"2.5\" stroke-linecap=\"round\"/></svg><span class=\"ds-goal-dot\"></span></span><strong class=\"ds-goal-title\">Touch Rim / First Dunk</strong><span class=\"ds-goal-sub\">Close the exact centimeter gap to the 305 cm rim.</span><span class=\"ds-goal-tag\">Target: 305-320 cm Reach</span></span></button>",
+      "css": ".ds-goal-outer { padding: 0; border: 0; background: transparent; cursor: pointer; text-align: left; } .ds-goal-surface { display: grid; gap: 0.45rem; padding: 1rem; border: 1px solid rgba(244, 246, 250, 0.11); border-radius: 0.65rem; background: #141925; color: #f4f6fa; transition: transform 160ms cubic-bezier(0.16, 1, 0.3, 1), border-color 160ms cubic-bezier(0.16, 1, 0.3, 1), background-color 160ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-goal-outer:hover .ds-goal-surface { transform: translateY(-3px); border-color: #f55422; background: rgba(245, 84, 34, 0.12); } .ds-goal-outer:focus-visible .ds-goal-surface { outline: 2px solid #f55422; outline-offset: 2px; } .ds-goal-outer:active .ds-goal-surface { transform: scale(0.985); } .ds-goal-top { display: flex; justify-content: space-between; align-items: center; } .ds-goal-dot { width: 1.2rem; height: 1.2rem; border-radius: 999px; border: 1px solid rgba(244, 246, 250, 0.36); } .ds-goal-title { font-family: 'Barlow Condensed', sans-serif; font-size: 1.2rem; font-weight: 800; text-transform: uppercase; } .ds-goal-sub { font-family: 'Barlow', sans-serif; font-size: 0.82rem; color: #cdd4e0; } .ds-goal-tag { font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; font-weight: 600; color: #f55422; }"
+    },
+    {
+      "name": "Status Badge",
+      "kind": "chip",
+      "description": "Altitude Ice Cyan cleared badge replacing legacy green indicators.",
+      "html": "<span class=\"ds-chip-cleared\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\"><path d=\"M20 6 9 17l-5-5\"/></svg>CLEARED · 305 CM</span>",
+      "css": ".ds-chip-cleared { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.25rem 0.6rem; border: 1px solid rgba(56, 208, 242, 0.48); border-radius: 0.35rem; background: rgba(56, 208, 242, 0.12); color: #38d0f2; font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.05em; }"
+    },
+    {
+      "name": "Scoreboard Rail",
+      "kind": "custom",
+      "description": "Vertical telemetry fill bar supporting vermilion, cyan, and gold states.",
+      "html": "<div class=\"ds-rail-row\"><div class=\"ds-rail\"><div class=\"ds-rail-fill ds-accent\"></div></div><div class=\"ds-rail\"><div class=\"ds-rail-fill ds-cyan\"></div></div><div class=\"ds-rail\"><div class=\"ds-rail-fill ds-gold\"></div></div></div>",
+      "css": ".ds-rail-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.75rem; background: #141925; padding: 0.9rem; border-radius: 0.65rem; border: 1px solid rgba(244, 246, 250, 0.11); } .ds-rail { position: relative; height: 6rem; border-radius: 0.4rem; background: rgba(244, 246, 250, 0.09); overflow: hidden; } .ds-rail-fill { position: absolute; inset: 0; transform-origin: bottom; transition: transform 420ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-accent { background: #f55422; transform: scaleY(0.94); } .ds-cyan { background: #38d0f2; transform: scaleY(0.88); } .ds-gold { background: #f5c451; transform: scaleY(0.96); }"
+    },
+    {
+      "name": "Header Navigation",
+      "kind": "nav",
+      "refersTo": "header-nav",
+      "description": "Single-row frosted dark navigation bar with angled broadcast wordmark, 5 buyer anchors, and vermilion pill CTA.",
+      "html": "<header class=\"ds-header\"><span class=\"ds-brand\">FX FLY<span>TX</span></span><nav class=\"ds-nav\"><a href=\"#inside-app\">Inside App</a><a href=\"#tiers\">Pricing</a><a href=\"#roadmap\">4-Week Plan</a><a href=\"#workbench\">Jump Lab</a><a href=\"#faq\">FAQ</a></nav><button type=\"button\" class=\"ds-nav-cta\">Get Access · 60% OFF</button></header>",
+      "css": ".ds-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; height: 4rem; padding: 0 1.25rem; background: rgba(7, 10, 17, 0.92); border-bottom: 1px solid rgba(244, 246, 250, 0.11); font-family: 'Barlow', sans-serif; } .ds-brand { font-family: 'Barlow Condensed', sans-serif; font-size: 1.25rem; font-weight: 800; color: #f4f6fa; letter-spacing: 0.02em; } .ds-brand span { color: #f55422; } .ds-nav { display: flex; gap: 1rem; } .ds-nav a { color: #cdd4e0; font-size: 0.88rem; font-weight: 600; text-decoration: none; } .ds-nav a:hover { color: #f4f6fa; } .ds-nav-cta { min-height: 2.35rem; padding: 0 1rem; border: 0; border-radius: 999px; background: #f55422; color: #070a11; font-size: 0.82rem; font-weight: 700; cursor: pointer; } .ds-nav-cta:hover { background: #ff6c3a; } .ds-nav-cta:focus-visible { outline: 2px solid #f5c451; outline-offset: 2px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Antwerp Rim",
+    "overview": "FLYTX draws its visual identity from a night-game basketball arena: cool midnight stadium air, a glowing orange-red rim iron, warm floodlight bokeh, and crisp white net highlights. The layout pairs REVAMP-style studio restraint with focused performance telemetry so athletes read their gap to the 305 cm rim within seconds.\n\nEvery green brand token and green-tinted neutral is retired across the site and offline training app. Dark indigo-charcoal bands alternate gently between #070a11 and #0d111b with hairline borders instead of neon halos or heavy shadows.",
+    "keyCharacteristics": [
+      "All-dark midnight arena cadence (#070a11 canvas, #0d111b surface, #141925 cards) with zero green accents.",
+      "Single-hue Rim Vermilion (#f55422) CTA and active-selection discipline paired with Altitude Ice Cyan (#38d0f2) cleared states and Floodlight Gold (#f5c451) highlights.",
+      "Full-color portrait Flight Albiso high-rim dunk photography (flight-albiso-dunk.jpg, 682x1024) paired with an overhanging vermilion athlete plaque (.fx-poster-tag) and angled transparent FX FLYTX wordmark lockup.",
+      "Broadcast-inspired overhanging deliverable tags, diagonal section slices (.fx-diag-top), interactive Phone-in-Hand workout preview, and persistent dismissible .fx-sticky-buy offer bar.",
+      "Unmodified white monochrome CC BY-SA 4.0 exercise SVG sequences rendered directly on dark canvas stages (19.8:1 contrast).",
+      "Tabular monospace telemetry reserved strictly for jump heights, flight times, RSI, velocities, rim ticks, and timers."
+    ],
+    "rules": [
+      {
+        "name": "The Zero-Green Rule",
+        "body": "Never introduce emerald or lime hexes anywhere in UI chrome, Canvas2D overlays, or SVG charts; use Altitude Ice Cyan (#38d0f2) with text or icons for cleared and ready states.",
+        "section": "colors"
+      },
+      {
+        "name": "The Single Vermilion Anchor Rule",
+        "body": "Reserve Rim Vermilion (#f55422) for primary actions, active navigation/tab indicators, and headline emphasis so focus travels directly to the next athlete action.",
+        "section": "colors"
+      },
+      {
+        "name": "The Stationary Hit-Box Rule",
+        "body": "Interactive cards keep their outer .fx-card-outer button hitbox still while lifting only the inner .fx-card-surface -3px on pointer-fine hover.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do keep every contrast pair at or above WCAG 4.5:1 for text and 3:1 for control boundaries (rgba(244, 246, 250, 0.36)).",
+      "Do pair semantic status colors (#38d0f2, #f5a623, #ff5470) with text labels or icons.",
+      "Do keep the opening hero CTA above the fold on desktop and mobile and display flight-albiso-dunk.jpg in full color (object-position: 50% 18% / 20%) with the single-line .fx-poster-tag.",
+      "Do keep all 114 unmodified white monochrome exercise SVGs on dark #070a11 stages with visible Everkinetic, Bryl Lim, and CC BY-SA 4.0 attribution.",
+      "Do handle reduced motion per component instead of applying a global animation-duration: 0.01ms reset."
+    ],
+    "donts": [
+      "Don't add green brand colors, green-tinted grays, or glowing neon halos in UI, Canvas2D, SVGs, or transactional emails.",
+      "Don't place uppercase eyebrow kickers above headings, decorative 01/02/03 numbering, or one-sided border-left accent bars on rounded cards.",
+      "Don't re-add a Pause button to .fx-marquee, nested hero cards, or mask-image on the marquee viewport.",
+      "Don't stretch flight-albiso-dunk.jpg past its native 682px width or apply grayscale(100%).",
+      "Don't invent reviews, star ratings, fake testimonials, or unverified discount percentages (the 60% launch discount reflects canonical shared/catalog.ts regular prices: ₱1,248 / ₱1,748 / ₱2,498)."
+    ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "5d902d185dd8a36f02118768949ed42eafa229bacc4ae40a62455c4acc69d81a"
+  }
+}

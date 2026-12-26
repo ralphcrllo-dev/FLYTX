@@ -45,12 +45,12 @@ function formatClock(totalSec: number): string {
 function velStrokeColor(vMs: number, stopLossPct: number, bestVel: number | null): string {
   if (bestVel && bestVel > 0 && vMs > 0.05) {
     const loss = ((bestVel - vMs) / bestVel) * 100;
-    if (loss >= stopLossPct) return "#ef4444";
-    if (loss >= stopLossPct * 0.6) return "#f59e0b";
+    if (loss >= stopLossPct) return "#ff5470";
+    if (loss >= stopLossPct * 0.6) return "#f5a623";
   }
-  if (vMs < 0.45) return "#ef4444";
-  if (vMs < 0.72) return "#f59e0b";
-  return "#22c55e";
+  if (vMs < 0.45) return "#ff5470";
+  if (vMs < 0.72) return "#f5a623";
+  return "#38d0f2";
 }
 
 function drawRoundedRect(
@@ -163,8 +163,8 @@ export default function LiveMetricArHud({
           const corner = Math.max(10, Math.min(20, Math.min(bw, bh) * 0.14));
           ctx.strokeStyle =
             jumpSnapshot.phase === "airborne"
-              ? "rgba(34, 197, 94, 0.95)"
-              : "rgba(56, 189, 248, 0.72)";
+              ? "rgba(56, 208, 242, 0.95)"
+              : "rgba(245, 196, 81, 0.72)";
           ctx.lineWidth = 2.4;
           ctx.beginPath();
           ctx.moveTo(bx, by + corner); ctx.lineTo(bx, by); ctx.lineTo(bx + corner, by);
@@ -174,7 +174,7 @@ export default function LiveMetricArHud({
           ctx.stroke();
         }
 
-        ctx.strokeStyle = "rgba(34, 197, 94, 0.7)";
+        ctx.strokeStyle = "rgba(56, 208, 242, 0.7)";
         ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.moveTo(cssW * 0.08, floorY);
@@ -182,7 +182,7 @@ export default function LiveMetricArHud({
         ctx.stroke();
 
         // Target height altitude marker line
-        ctx.strokeStyle = "rgba(249, 115, 22, 0.65)";
+        ctx.strokeStyle = "rgba(245, 84, 34, 0.65)";
         ctx.setLineDash([6, 5]);
         ctx.lineWidth = 1.5;
         ctx.beginPath();
@@ -193,7 +193,7 @@ export default function LiveMetricArHud({
 
         ctx.font = "700 9.5px monospace";
         ctx.textAlign = "right";
-        ctx.fillStyle = "rgba(249, 115, 22, 0.92)";
+        ctx.fillStyle = "rgba(245, 84, 34, 0.92)";
         const targetLabel =
           typeof targetHeightCm === "number" && targetHeightCm > 0
             ? `TARGET ${targetHeightCm.toFixed(0)} cm`
@@ -211,8 +211,8 @@ export default function LiveMetricArHud({
             const radiusY = 10 + p * 18;
             ctx.strokeStyle =
               visibleFlash.tone === "pr"
-                ? `rgba(250, 204, 21, ${(1 - p) * 0.9})`
-                : `rgba(34, 197, 94, ${(1 - p) * 0.85})`;
+                ? `rgba(245, 196, 81, ${(1 - p) * 0.9})`
+                : `rgba(56, 208, 242, ${(1 - p) * 0.85})`;
             ctx.lineWidth = 3 * (1 - p * 0.5);
             ctx.beginPath();
             ctx.ellipse(cssW * 0.5, floorY, radiusX, radiusY, 0, 0, Math.PI * 2);
@@ -222,7 +222,7 @@ export default function LiveMetricArHud({
 
         // Subtle phase indicator glow corners when airborne
         if (jumpSnapshot?.phase === "airborne") {
-          ctx.strokeStyle = "rgba(34, 197, 94, 0.92)";
+          ctx.strokeStyle = "rgba(56, 208, 242, 0.92)";
           ctx.lineWidth = 3.5;
           drawRoundedRect(ctx, 8, 8, cssW - 16, cssH - 16, 12);
           ctx.stroke();
@@ -234,14 +234,14 @@ export default function LiveMetricArHud({
         const gaugeTop = cssH * 0.2;
         const gaugeH = cssH * 0.52;
 
-        ctx.fillStyle = "rgba(11, 13, 10, 0.72)";
+        ctx.fillStyle = "rgba(7, 10, 17, 0.72)";
         drawRoundedRect(ctx, gaugeX - 2, gaugeTop - 2, gaugeW + 4, gaugeH + 4, 8);
         ctx.fill();
 
         const grad = ctx.createLinearGradient(0, gaugeTop, 0, gaugeTop + gaugeH);
-        grad.addColorStop(0, "#22c55e");
-        grad.addColorStop(0.55, "#f59e0b");
-        grad.addColorStop(1, "#ef4444");
+        grad.addColorStop(0, "#38d0f2");
+        grad.addColorStop(0.55, "#f5a623");
+        grad.addColorStop(1, "#ff5470");
         ctx.fillStyle = grad;
         drawRoundedRect(ctx, gaugeX, gaugeTop, gaugeW, gaugeH, 6);
         ctx.fill();
@@ -251,7 +251,7 @@ export default function LiveMetricArHud({
         const maxGaugeV = Math.max(1.2, bestV * 1.25);
         const cutoffV = bestV * (1 - stopLossPct / 100);
         const cutoffY = gaugeTop + (1 - Math.min(1, Math.max(0, cutoffV / maxGaugeV))) * gaugeH;
-        ctx.strokeStyle = "#ffffff";
+        ctx.strokeStyle = "#f4f6fa";
         ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.moveTo(gaugeX - 5, cutoffY);
@@ -261,7 +261,7 @@ export default function LiveMetricArHud({
         // Moving live speed needle
         const curV = Math.max(0, liftSnapshot?.currentVelMs ?? 0);
         const needleY = gaugeTop + (1 - Math.min(1, Math.max(0, curV / maxGaugeV))) * gaugeH;
-        ctx.fillStyle = liftSnapshot?.stopTriggered ? "#ef4444" : "#f8fafc";
+        ctx.fillStyle = liftSnapshot?.stopTriggered ? "#ff5470" : "#f4f6fa";
         ctx.beginPath();
         ctx.moveTo(gaugeX - 10, needleY);
         ctx.lineTo(gaugeX - 2, needleY - 5);
@@ -271,7 +271,7 @@ export default function LiveMetricArHud({
 
         ctx.font = "700 8.5px monospace";
         ctx.textAlign = "right";
-        ctx.fillStyle = "rgba(248, 250, 252, 0.85)";
+        ctx.fillStyle = "rgba(244, 246, 250, 0.85)";
         ctx.fillText("m/s", gaugeX + gaugeW, gaugeTop - 7);
 
         // Live glowing bar-path ribbon (scaled against live frame dimensions)
@@ -286,7 +286,7 @@ export default function LiveMetricArHud({
             const b = trail[i]!;
             ctx.strokeStyle = b.concentric
               ? velStrokeColor(b.vMs, stopLossPct, liftSnapshot?.bestMeanVelMs ?? null)
-              : "rgba(148, 163, 184, 0.35)";
+              : "rgba(143, 155, 176, 0.35)";
             ctx.beginPath();
             ctx.moveTo(a.x * lSx, a.y * lSy);
             ctx.lineTo(b.x * lSx, b.y * lSy);
@@ -299,7 +299,7 @@ export default function LiveMetricArHud({
           const cx = liftSnapshot.plateCenter.x * lSx;
           const cy = liftSnapshot.plateCenter.y * lSy;
           const rad = Math.max(18, (liftSnapshot.plateDiameterPx * 0.5) * ((lSx + lSy) * 0.5));
-          const ringColor = liftSnapshot.stopTriggered ? "#ef4444" : "#22c55e";
+          const ringColor = liftSnapshot.stopTriggered ? "#ff5470" : "#38d0f2";
           ctx.strokeStyle = ringColor;
           ctx.lineWidth = 2.6;
           ctx.beginPath();
@@ -322,7 +322,7 @@ export default function LiveMetricArHud({
         for (const frac of splitFractions) {
           if (frac <= 0 || frac >= 1) continue;
           const mx = startX + frac * (finishX - startX);
-          ctx.strokeStyle = "rgba(56, 189, 248, 0.55)";
+          ctx.strokeStyle = "rgba(56, 208, 242, 0.55)";
           ctx.setLineDash([4, 5]);
           ctx.lineWidth = 1.5;
           ctx.beginPath();
@@ -333,7 +333,7 @@ export default function LiveMetricArHud({
         }
 
         // Start beam
-        ctx.strokeStyle = startFlashed ? "#86efac" : "#22c55e";
+        ctx.strokeStyle = startFlashed ? "#f4f6fa" : "#38d0f2";
         ctx.lineWidth = startFlashed ? 5 : 2.6;
         ctx.beginPath();
         ctx.moveTo(startX, cssH * 0.12);
@@ -341,7 +341,7 @@ export default function LiveMetricArHud({
         ctx.stroke();
 
         // Finish beam
-        ctx.strokeStyle = finishFlashed ? "#fdba74" : "#f97316";
+        ctx.strokeStyle = finishFlashed ? "#f5c451" : "#f55422";
         ctx.lineWidth = finishFlashed ? 5 : 2.6;
         ctx.beginPath();
         ctx.moveTo(finishX, cssH * 0.12);
@@ -356,13 +356,13 @@ export default function LiveMetricArHud({
           const ry = sprintSnapshot.runnerBox.y * sSy;
           const rw = sprintSnapshot.runnerBox.width * sSx;
           const rh = sprintSnapshot.runnerBox.height * sSy;
-          ctx.strokeStyle = "rgba(56, 189, 248, 0.85)";
+          ctx.strokeStyle = "rgba(56, 208, 242, 0.85)";
           ctx.lineWidth = 2;
           ctx.strokeRect(rx, ry, rw, rh);
           if (sprintSnapshot.runnerCentroidX !== null) {
             const cx = sprintSnapshot.runnerCentroidX * sSx;
             const cy = ry + rh * 0.48;
-            ctx.fillStyle = "#38bdf8";
+            ctx.fillStyle = "#38d0f2";
             ctx.beginPath();
             ctx.arc(cx, cy, 4.5, 0, Math.PI * 2);
             ctx.fill();
@@ -371,16 +371,22 @@ export default function LiveMetricArHud({
       }
 
       ctx.restore();
+      rafId = 0;
       if (!prefersReduced) {
         rafId = window.requestAnimationFrame(paint);
       }
     };
 
+    const schedulePaint = () => {
+      if (rafId !== 0) return;
+      rafId = window.requestAnimationFrame(paint);
+    };
+
     paint();
-    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => paint()) : null;
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(schedulePaint) : null;
     ro?.observe(canvas);
     return () => {
-      if (rafId) window.cancelAnimationFrame(rafId);
+      if (rafId !== 0) window.cancelAnimationFrame(rafId);
       ro?.disconnect();
     };
   }, [

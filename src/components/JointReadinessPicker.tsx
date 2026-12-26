@@ -18,9 +18,9 @@ const ZONE_COORDS: Record<"front" | "back", { id: JointZoneId; cx: number; cy: n
 };
 
 function zoneColor(score: number): string {
-  if (score >= 6) return "#ef4444";
-  if (score >= 3) return "#f59e0b";
-  return "#22c55e";
+  if (score >= 6) return "#ff5470";
+  if (score >= 3) return "#f5a623";
+  return "#38d0f2";
 }
 
 export default function JointReadinessPicker({
@@ -132,14 +132,14 @@ export default function JointReadinessPicker({
                       width="60"
                       height="21"
                       rx="10"
-                      fill={isSelected ? "#181d16" : "rgba(17,18,16,0.92)"}
+                      fill={isSelected ? "#141925" : "rgba(13,17,27,0.92)"}
                       stroke={isSelected ? col : "rgba(255,255,255,0.14)"}
                     />
                     <text
                       x="30"
                       y="13.5"
                       textAnchor="middle"
-                      fill={score >= 3 ? col : "#e6ece4"}
+                      fill={score >= 3 ? col : "#f4f6fa"}
                       fontSize="8.5"
                       fontWeight="700"
                     >
@@ -219,7 +219,7 @@ export default function JointReadinessPicker({
             <p className="muted" style={{ margin: 0, fontSize: "0.78rem", lineHeight: 1.45 }}>
               {activeScore >= 3
                 ? "Pain >= 3/10 triggers automatic tendon-safe isometric holds inside Today & Workouts."
-                : "Green zone: cleared for explosive plyometrics and full jump intensity."}
+                : "Cleared zone: cleared for explosive plyometrics and full jump intensity."}
             </p>
           </div>
         </div>

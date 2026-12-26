@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { MAX_ATHLETE_AGE, MIN_ATHLETE_AGE } from "../../shared/catalog";
+import FlytxLoader from "../components/FlytxLoader";
 import { Icon } from "../components/Icons";
 import TurnstileWidget from "../components/TurnstileWidget";
 import { BUSINESS, FACEBOOK_URL, MESSENGER_URL } from "../config";
@@ -7,7 +8,7 @@ import { BOOKING_PROGRAMS, FLAGSHIP_PROGRAM, SOURCE_CHANNELS, type SourceChannel
 import { createInquiryOnServer, isValidStrictClientEmail } from "../lib/api";
 import type { Route } from "../router";
 
-const DEFAULT_INTEREST = FLAGSHIP_PROGRAM.name ?? BOOKING_PROGRAMS[0]?.name ?? "FA Zone Jump Performance System";
+const DEFAULT_INTEREST = FLAGSHIP_PROGRAM.name ?? BOOKING_PROGRAMS[0]?.name ?? "FLYTX Jump Performance System";
 
 function normalizePhDigits(raw: string): string {
   const digits = raw.replace(/\D/g, "");
@@ -153,8 +154,9 @@ export default function Contact({
 
   return (
     <div className="page contact-page">
+      <FlytxLoader mode="overlay" visible={submitting} label="Sending FLYTX inquiry" />
       <header className="page-head">
-        <h1 className="page-title">Contact FA Zone Support</h1>
+        <h1 className="page-title">Contact FLYTX Support</h1>
         <p className="page-copy">
           Message our support team for vertical assessments, tendon readiness guidance, account activation, or training program questions. All ages welcome.
         </p>
@@ -198,8 +200,8 @@ export default function Contact({
               style={{
                 padding: "0.95rem 1rem",
                 borderRadius: "var(--corner-md)",
-                border: "1px solid var(--fa-green)",
-                background: "#1d2a1b",
+                border: "1px solid var(--fx-border-accent)",
+                background: "var(--fx-surface-2, #141925)",
                 display: "grid",
                 gap: "0.75rem",
               }}
@@ -324,7 +326,7 @@ export default function Contact({
               }}
             />
             <span>
-              I consent under the Philippine Data Privacy Act (RA 10173) for FA Zone support to process this inquiry and optional health or training goals to respond to my message.
+              I consent under the Philippine Data Privacy Act (RA 10173) for FLYTX support to process this inquiry and optional health or training goals to respond to my message.
             </span>
           </label>
 
@@ -346,14 +348,14 @@ export default function Contact({
               style={{
                 padding: "1rem",
                 borderRadius: "var(--corner-md)",
-                border: "1px solid var(--fa-green)",
-                background: "#1d2a1b",
+                border: "1px solid var(--fx-border-accent)",
+                background: "var(--fx-surface-2, #141925)",
                 display: "grid",
                 gap: "0.6rem",
               }}
             >
-              <strong style={{ color: "var(--fa-green)", fontSize: "0.95rem" }}>
-                Inquiry received by FA Zone Support
+              <strong style={{ color: "var(--fx-state-cleared, #38d0f2)", fontSize: "0.95rem" }}>
+                Inquiry received by FLYTX Support
               </strong>
               <p style={{ margin: 0, fontSize: "0.86rem", color: "var(--fa-text-secondary)" }}>
                 Thank you, {savedInquiry.name}. Our team reviews every inquiry in sequence. Ready to unlock full access right away? Enroll below.
@@ -397,7 +399,7 @@ export default function Contact({
             <Icon name="messenger" />{" "}
             <span>
               <b>Facebook Messenger</b>
-              Message FA Zone Support
+              Message FLYTX Support
             </span>
           </a>
           <a className="contact-tile" href={FACEBOOK_URL} target="_blank" rel="noopener noreferrer">

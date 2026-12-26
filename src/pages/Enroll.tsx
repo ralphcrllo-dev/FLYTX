@@ -1,11 +1,16 @@
 import { useEffect, useState } from "react";
-import { MAX_ATHLETE_AGE, MIN_ATHLETE_AGE } from "../../shared/catalog";
+import { MAX_ATHLETE_AGE, MIN_ATHLETE_AGE, VALID_ATHLETE_TIERS, type AthleteTier } from "../../shared/catalog";
 import { Icon } from "../components/Icons";
+import PriceDiscountBlock from "../components/PriceDiscountBlock";
 import {
+  BOOKING_PROGRAMS,
   type BookingState,
   DIGITAL_SLOT_LABEL,
   FLAGSHIP_PROGRAM,
+  getProgram,
+  getProgramByTierModel,
   peso,
+  type ProgramId,
   type SourceChannelId,
   SOURCE_CHANNELS,
   toIn,
@@ -37,9 +42,32 @@ export default function Enroll({
   const params = parseHashParams();
   const [error, setError] = useState<string | null>(null);
 
+  const rawTierParam = params.tier?.trim().toLowerCase() ?? "";
+  const urlTier: AthleteTier | null = VALID_ATHLETE_TIERS.includes(rawTierParam as AthleteTier)
+    ? (rawTierParam as AthleteTier)
+    : null;
+  const rawProgramParam = params.program?.trim().toLowerCase() ?? "";
+  const urlProgram = rawProgramParam
+    ? BOOKING_PROGRAMS.find((p) => p.id === rawProgramParam) ?? null
+    : null;
+  const initialSelectedProgram =
+    urlProgram ??
+    (urlTier ? getProgramByTierModel(urlTier) : null) ??
+    getProgram(booking.programId) ??
+    FLAGSHIP_PROGRAM;
+  const [selectedProgramId, setSelectedProgramId] = useState<ProgramId>(initialSelectedProgram.id);
+  const selectedProgram = getProgram(selectedProgramId) ?? FLAGSHIP_PROGRAM;
+
   useEffect(() => {
+    const initialProgram =
+      urlProgram ??
+      (urlTier ? getProgramByTierModel(urlTier) : null) ??
+      getProgram(booking.programId) ??
+      FLAGSHIP_PROGRAM;
+    setSelectedProgramId(initialProgram.id);
+
     const patch: Partial<BookingState> = {
-      programId: FLAGSHIP_PROGRAM.id,
+      programId: initialProgram.id,
       date: getManilaDateKey(),
       time: DIGITAL_SLOT_LABEL,
     };
@@ -77,6 +105,23 @@ export default function Enroll({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [account?.id]);
 
+  const selectProgram = (id: ProgramId) => {
+    setError(null);
+    setSelectedProgramId(id);
+    update({ programId: id });
+    const chosen = getProgram(id);
+    if (chosen && typeof window !== "undefined") {
+      const nextParams = new URLSearchParams(params);
+      nextParams.set("tier", chosen.tier);
+      nextParams.delete("program");
+      window.history.replaceState(
+        null,
+        "",
+        `${window.location.pathname}${window.location.search}#/enroll?${nextParams.toString()}`
+      );
+    }
+  };
+
   const a = booking.athlete;
   const ageNum = Number(a.age);
   const needsGuardian = Number.isFinite(ageNum) && ageNum > 0 && ageNum < 18;
@@ -104,7 +149,7 @@ export default function Enroll({
       return;
     }
     if (!isValidStrictClientEmail(account ? account.email : a.email)) {
-      setError("Enter the email address linked to your FA Zone account.");
+      setError("Enter the email address linked to your FLYTX account.");
       return;
     }
     if (!/^09\d{9}$/.test(normalizePhDigits(a.phone))) {
@@ -152,7 +197,7 @@ export default function Enroll({
     }
 
     update({
-      programId: FLAGSHIP_PROGRAM.id,
+      programId: selectedProgram.id,
       date: getManilaDateKey(),
       time: DIGITAL_SLOT_LABEL,
       ...(account ? { athlete: { ...a, email: account.email } } : {}),
@@ -165,17 +210,45 @@ export default function Enroll({
       <div className="flow-inner" style={{ maxWidth: "56rem" }}>
         <button type="button" className="flow-back" onClick={() => go(account ? "app" : "home")}>
           <Icon name="back" size={18} />
-          {account ? "Back to Account Status" : "Back to FA Zone Website"}
+          {account ? "Back to Account Status" : "Back to FLYTX Website"}
         </button>
 
         <div className="flow-head">
           <h1 className="flow-title">
-            {FLAGSHIP_PROGRAM.name}
+            {selectedProgram.name}
           </h1>
           <p className="enroll-subtitle">
-            One transparent one-time payment of <strong style={{ color: "var(--fa-green)" }}>{peso(FLAGSHIP_PROGRAM.price)}</strong>{" "}
-            unlocks Beginner, Intermediate, and Advanced tracks permanently inside your account (online &amp; offline).
+            One-time launch offer at <strong style={{ color: "var(--fx-accent, #f55422)" }}>{selectedProgram.discountPercent}% OFF</strong>:{" "}
+            pay <strong style={{ color: "var(--fx-ink-1, #f4f6fa)" }}>{peso(selectedProgram.price)}</strong>{" "}
+            (regular {peso(selectedProgram.regularPrice)}, save {peso(selectedProgram.savings)}) with zero monthly subscriptions.
           </p>
+        </div>
+
+        <div className="fx-enroll-tiers-wrap">
+          <span className="fx-enroll-tiers-label fx-mono">Choose Your Tier (60% OFF Launch Offer)</span>
+          <div className="fx-enroll-tiers" role="group" aria-label="Select training tier">
+            {BOOKING_PROGRAMS.map((prog) => {
+              const active = prog.id === selectedProgram.id;
+              return (
+                <button
+                  key={prog.id}
+                  type="button"
+                  aria-pressed={active}
+                  className={`fx-enroll-tier-btn${active ? " is-active" : ""}`}
+                  onClick={() => selectProgram(prog.id)}
+                >
+                  <span className="fx-enroll-tier-btn__badge fx-mono">{prog.badge}</span>
+                  <span className="fx-enroll-tier-btn__name">{prog.tierLabel}</span>
+                  <PriceDiscountBlock
+                    price={prog.price}
+                    regularPrice={prog.regularPrice}
+                    size="sm"
+                  />
+                  <span className="fx-enroll-tier-btn__meta">{prog.duration}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         {!account && (
@@ -183,7 +256,7 @@ export default function Enroll({
             <div>
               <strong>Already created an account?</strong>
               <p className="muted" style={{ margin: "0.2rem 0 0", fontSize: "0.84rem" }}>
-                Sign in first so your payment automatically links to your account email.
+                Sign in first to link this payment to your account email.
               </p>
             </div>
             <button type="button" className="fa-btn fa-btn--ghost fa-btn--small" onClick={() => go("login", "next=enroll")}>
@@ -223,7 +296,7 @@ export default function Enroll({
 
             {needsGuardian && (
               <div className="guardian-box">
-                <strong style={{ fontSize: "0.86rem", color: "#fbbf24" }}>
+                <strong style={{ fontSize: "0.86rem", color: "var(--fx-state-warn, #f5a623)" }}>
                   Parent / Legal Guardian Details (Under-18)
                 </strong>
                 <div className="field-row">
@@ -335,7 +408,7 @@ export default function Enroll({
                 />
               </div>
               <div className="field">
-                <label htmlFor="enr-src">How You Found FA Zone</label>
+                <label htmlFor="enr-src">How You Found FLYTX</label>
                 <select
                   id="enr-src"
                   value={a.sourceChannel}
@@ -377,16 +450,39 @@ export default function Enroll({
             {error && <p className="field-error" role="alert" style={{ margin: 0 }}>{error}</p>}
 
             <button type="submit" className="fa-btn fa-btn--primary fa-btn--block fa-btn--large">
-              Continue to Online Payment ({peso(FLAGSHIP_PROGRAM.price)}) →
+              Continue to Online Payment ({peso(selectedProgram.price)}) →
             </button>
           </form>
 
           <aside className="summary">
-            <h2 style={{ margin: "0 0 0.85rem", fontSize: "1.05rem", fontWeight: 800 }}>
-              Included in {peso(FLAGSHIP_PROGRAM.price)} One-Time
-            </h2>
+            <img
+              src={selectedProgram.image}
+              alt="Flight Albiso clearing two standing people for a high-rim dunk"
+              width={682}
+              height={1024}
+              style={{
+                width: "100%",
+                height: "11rem",
+                objectFit: "cover",
+                objectPosition: "50% 20%",
+                borderRadius: "0.45rem",
+                display: "block",
+                marginBottom: "0.95rem",
+                border: "1px solid var(--fx-border)",
+              }}
+            />
+            <div style={{ display: "grid", gap: "0.65rem", marginBottom: "0.95rem" }}>
+              <h2 style={{ margin: 0, fontSize: "1.05rem", fontWeight: 800 }}>
+                {selectedProgram.name}
+              </h2>
+              <PriceDiscountBlock
+                price={selectedProgram.price}
+                regularPrice={selectedProgram.regularPrice}
+                size="md"
+              />
+            </div>
             <ul className="enroll-perks">
-              {FLAGSHIP_PROGRAM.deliverables.map((d) => (
+              {selectedProgram.deliverables.map((d) => (
                 <li key={d}>
                   <Icon name="check" size={16} />
                   <span>{d}</span>
@@ -394,7 +490,7 @@ export default function Enroll({
               ))}
             </ul>
             <p className="muted" style={{ margin: "1rem 0 0", fontSize: "0.8rem", lineHeight: 1.55 }}>
-              Zero monthly recurring charges. Zero gym surcharge via QR Ph, GCash, Maya, or InstaPay.
+              Zero monthly recurring charges. Zero surcharge via QR Ph, GCash, Maya, or InstaPay.
             </p>
           </aside>
         </div>

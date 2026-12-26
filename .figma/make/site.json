@@ -1,6 +1,6 @@
 {
-  "title": "FA Zone · Jump Performance System & Training App",
-  "description": "3-Tier vertical jump training (Beginner, Intermediate & Advanced), offline 60fps motion demos, camera Jump & RSI Analyzer, and sleep & nutrition recovery plans.",
+  "title": "FLYTX | Height Is Optional. Flight Is Trained.",
+  "description": "Train Flight Albiso's 60-day, 3-tier vertical jump system online or offline for ₱499 one-time. Includes 38 guided exercise sequences, camera jump lab, and recovery plans.",
   "robots": {
     "index": true
   },
@@ -8,7 +8,7 @@
     "icon": "/favicon.svg"
   },
   "openGraph": {
-    "image": "/icon-512.png"
+    "image": "/assets/flytx-og.jpg"
   },
   "accessibility": {
     "addBypassLinks": false,

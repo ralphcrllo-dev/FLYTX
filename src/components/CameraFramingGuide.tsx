@@ -52,9 +52,9 @@ function toneFromStatus(status: FramingStatus): ToneClass {
 }
 
 function colorFromTone(tone: ToneClass): string {
-  if (tone === "is-ready") return "#22c55e";
-  if (tone === "is-bad") return "#ef4444";
-  return "#f59e0b";
+  if (tone === "is-ready") return "#38d0f2";
+  if (tone === "is-bad") return "#ff5470";
+  return "#f5a623";
 }
 
 function buildCompactChecks(assessment: FramingAssessment): CompactCheck[] {
@@ -143,22 +143,22 @@ function drawFramingArCanvas(
   const accent = colorFromTone(tone);
   const accentDim =
     tone === "is-ready"
-      ? "rgba(34, 197, 94, 0.24)"
+      ? "rgba(56, 208, 242, 0.24)"
       : tone === "is-bad"
-        ? "rgba(239, 68, 68, 0.24)"
-        : "rgba(245, 158, 11, 0.24)";
+        ? "rgba(255, 84, 112, 0.24)"
+        : "rgba(245, 166, 35, 0.24)";
   const accentFill =
     tone === "is-ready"
-      ? "rgba(34, 197, 94, 0.09)"
+      ? "rgba(56, 208, 242, 0.09)"
       : tone === "is-bad"
-        ? "rgba(239, 68, 68, 0.11)"
-        : "rgba(245, 158, 11, 0.09)";
+        ? "rgba(255, 84, 112, 0.11)"
+        : "rgba(245, 166, 35, 0.09)";
 
   ctx.clearRect(0, 0, cssW, cssH);
 
   // Subtle dark viewfinder wash so AR brackets pop over bright court floors
   if (isPreview) {
-    ctx.fillStyle = "rgba(6, 9, 6, 0.34)";
+    ctx.fillStyle = "rgba(7, 10, 17, 0.34)";
     ctx.fillRect(0, 0, cssW, cssH);
   }
 
@@ -221,7 +221,7 @@ function drawFramingArCanvas(
 
     ctx.font = "700 9.5px monospace";
     ctx.textAlign = "right";
-    ctx.fillStyle = "rgba(248, 250, 252, 0.78)";
+    ctx.fillStyle = "rgba(244, 246, 250, 0.78)";
     ctx.fillText("HEADROOM", cssW * 0.92, Math.max(11, headroomY - 5));
     ctx.fillStyle = accent;
     ctx.fillText("FLOOR LINE", cssW * 0.92, Math.min(cssH - 6, floorY + 12));
@@ -281,7 +281,7 @@ function drawFramingArCanvas(
 
     ctx.font = "700 9.5px monospace";
     ctx.textAlign = "center";
-    ctx.fillStyle = "rgba(248, 250, 252, 0.82)";
+    ctx.fillStyle = "rgba(244, 246, 250, 0.82)";
     ctx.fillText("BAR PATH CORRIDOR", cssW * 0.5, corridorTop - 6);
     ctx.fillStyle = accent;
     ctx.fillText("450MM TARGET", cssW * 0.5, targetY + targetR + 13);
@@ -390,7 +390,7 @@ function drawFramingArCanvas(
   // Center horizon tilt level indicator bar (rotates with estimatedTiltDeg)
   const tiltLimit = mode === "jump" ? 7 : 6;
   const tiltOk = Math.abs(assessment.estimatedTiltDeg) <= tiltLimit;
-  const levelColor = tiltOk ? "#22c55e" : "#f59e0b";
+  const levelColor = tiltOk ? "#38d0f2" : "#f5a623";
   const midX = cssW * 0.5;
   const midY = mode === "sprint" ? cssH * 0.61 : cssH * 0.5;
   const barHalf = Math.max(44, Math.min(92, cssW * 0.24));
@@ -625,9 +625,19 @@ export function CameraFramingGuide({
     paint();
 
     if (typeof ResizeObserver !== "undefined") {
-      const ro = new ResizeObserver(() => paint());
+      let resizeRafId = 0;
+      const ro = new ResizeObserver(() => {
+        if (resizeRafId !== 0) return;
+        resizeRafId = window.requestAnimationFrame(() => {
+          resizeRafId = 0;
+          paint();
+        });
+      });
       ro.observe(canvas);
-      return () => ro.disconnect();
+      return () => {
+        if (resizeRafId !== 0) window.cancelAnimationFrame(resizeRafId);
+        ro.disconnect();
+      };
     }
     return undefined;
   }, [displayedAssessment, isPreview, liveNormBox, mode]);

@@ -103,8 +103,8 @@ function SplitVelocityCurve({ analysis }: { analysis: SprintAnalysis }) {
     >
       <defs>
         <linearGradient id="sprVelGrad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.34" />
-          <stop offset="100%" stopColor="#38bdf8" stopOpacity="0.02" />
+          <stop offset="0%" stopColor="#38d0f2" stopOpacity="0.34" />
+          <stop offset="100%" stopColor="#38d0f2" stopOpacity="0.02" />
         </linearGradient>
       </defs>
 
@@ -124,7 +124,7 @@ function SplitVelocityCurve({ analysis }: { analysis: SprintAnalysis }) {
               x={padL - 8}
               y={y + 4}
               textAnchor="end"
-              fill="rgba(220,224,218,0.52)"
+              fill="rgba(205,212,224,0.52)"
               fontSize="10.5"
               fontFamily="var(--fa-mono)"
             >
@@ -138,7 +138,7 @@ function SplitVelocityCurve({ analysis }: { analysis: SprintAnalysis }) {
       <path
         d={linePath}
         fill="none"
-        stroke="#38bdf8"
+        stroke="#38d0f2"
         strokeWidth="2.5"
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -146,13 +146,13 @@ function SplitVelocityCurve({ analysis }: { analysis: SprintAnalysis }) {
 
       {coords.map((c, idx) => (
         <g key={idx}>
-          <circle cx={c.x} cy={c.y} r="4" fill="#0b0d0a" stroke="#38bdf8" strokeWidth="2" />
+          <circle cx={c.x} cy={c.y} r="4" fill="#070a11" stroke="#38d0f2" strokeWidth="2" />
           {idx > 0 && (
             <text
               x={c.x}
               y={Math.max(12, c.y - 8)}
               textAnchor="middle"
-              fill="#e2e8f0"
+              fill="#cdd4e0"
               fontSize="9.5"
               fontFamily="var(--fa-mono)"
             >
@@ -163,7 +163,7 @@ function SplitVelocityCurve({ analysis }: { analysis: SprintAnalysis }) {
             x={c.x}
             y={height - 8}
             textAnchor="middle"
-            fill="rgba(220,224,218,0.62)"
+            fill="rgba(205,212,224,0.62)"
             fontSize="10"
           >
             {Math.round(c.p.distanceM * 10) / 10}m
@@ -410,13 +410,13 @@ export default function SprintTimingLab({
 
       if (sourceMode === "demo") {
         // Dark synthetic lane background
-        ctx.fillStyle = "#080b0a";
+        ctx.fillStyle = "#070a11";
         ctx.fillRect(0, 0, cssW, cssH);
 
         // Track horizon & lane markings
         const laneTop = cssH * 0.42;
         const laneBot = cssH * 0.86;
-        ctx.fillStyle = "rgba(34, 197, 94, 0.05)";
+        ctx.fillStyle = "rgba(56, 208, 242, 0.05)";
         ctx.fillRect(0, laneTop, cssW, laneBot - laneTop);
         ctx.strokeStyle = "rgba(255,255,255,0.12)";
         ctx.lineWidth = 1;
@@ -432,14 +432,14 @@ export default function SprintTimingLab({
           for (const mark of spec.splitMarksM) {
             if (mark >= spec.distanceM) continue;
             const mx = startX + (mark / spec.distanceM) * (finishX - startX);
-            ctx.strokeStyle = "rgba(56, 189, 248, 0.35)";
+            ctx.strokeStyle = "rgba(56, 208, 242, 0.35)";
             ctx.setLineDash([3, 5]);
             ctx.beginPath();
             ctx.moveTo(mx, laneTop);
             ctx.lineTo(mx, laneBot);
             ctx.stroke();
             ctx.setLineDash([]);
-            ctx.fillStyle = "rgba(148, 163, 184, 0.8)";
+            ctx.fillStyle = "rgba(143, 155, 176, 0.8)";
             ctx.font = "600 9.5px monospace";
             ctx.textAlign = "center";
             ctx.fillText(`${mark}m`, mx, laneBot + 14);
@@ -468,20 +468,20 @@ export default function SprintTimingLab({
 
         // Motion trail behind runner
         const grad = ctx.createLinearGradient(runnerX - 58, 0, runnerX, 0);
-        grad.addColorStop(0, "rgba(56, 189, 248, 0)");
-        grad.addColorStop(1, "rgba(56, 189, 248, 0.35)");
+        grad.addColorStop(0, "rgba(56, 208, 242, 0)");
+        grad.addColorStop(1, "rgba(56, 208, 242, 0.35)");
         ctx.fillStyle = grad;
         ctx.fillRect(Math.max(0, runnerX - 58), runnerY + 12, Math.min(58, runnerX), runnerH - 22);
 
         // Runner silhouette box
-        ctx.strokeStyle = "#38bdf8";
+        ctx.strokeStyle = "#38d0f2";
         ctx.lineWidth = 2;
         ctx.strokeRect(runnerX - runnerW / 2, runnerY, runnerW, runnerH);
 
         // Stylized runner joints
-        ctx.fillStyle = "rgba(56, 189, 248, 0.25)";
+        ctx.fillStyle = "rgba(56, 208, 242, 0.25)";
         ctx.fillRect(runnerX - runnerW / 2, runnerY, runnerW, runnerH);
-        ctx.fillStyle = "#e0f2fe";
+        ctx.fillStyle = "#f4f6fa";
         ctx.beginPath();
         ctx.arc(runnerX + 3, runnerY + 10, 5.5, 0, Math.PI * 2);
         ctx.fill();
@@ -490,17 +490,17 @@ export default function SprintTimingLab({
         const crossedFinish = spec.type === "linear" ? runnerX >= finishX : normP >= 0.96;
 
         // Virtual gates (with crossing highlight)
-        drawGate(ctx, startX, cssW, cssH, "#22c55e", "START", crossedStart && normP < 0.25);
-        drawGate(ctx, finishX, cssW, cssH, "#f97316", "FINISH", crossedFinish);
+        drawGate(ctx, startX, cssW, cssH, "#38d0f2", "START", crossedStart && normP < 0.25);
+        drawGate(ctx, finishX, cssW, cssH, "#f55422", "FINISH", crossedFinish);
 
         // Live elapsed timer badge
         const elapsedDisplay = Math.min(runDur, Math.max(0, t - 0.3));
-        ctx.fillStyle = "rgba(11, 13, 10, 0.85)";
+        ctx.fillStyle = "rgba(7, 10, 17, 0.85)";
         ctx.fillRect(cssW / 2 - 44, 14, 88, 22);
         ctx.strokeStyle = "rgba(255,255,255,0.16)";
         ctx.lineWidth = 1;
         ctx.strokeRect(cssW / 2 - 44, 14, 88, 22);
-        ctx.fillStyle = "#f8fafc";
+        ctx.fillStyle = "#f4f6fa";
         ctx.font = "700 12px monospace";
         ctx.textAlign = "center";
         ctx.fillText(`${elapsedDisplay.toFixed(2)} s`, cssW / 2, 29);
@@ -517,17 +517,17 @@ export default function SprintTimingLab({
         if (frame) {
           const sx = cssW / Math.max(1, videoDims.w);
           const sy = cssH / Math.max(1, videoDims.h);
-          ctx.strokeStyle = "#38bdf8";
+          ctx.strokeStyle = "#38d0f2";
           ctx.lineWidth = 2;
           ctx.strokeRect(frame.bbox.x * sx, frame.bbox.y * sy, frame.bbox.width * sx, frame.bbox.height * sy);
           ctx.beginPath();
           ctx.arc(frame.centroidX * sx, (frame.bbox.y + frame.bbox.height * 0.5) * sy, 4, 0, Math.PI * 2);
-          ctx.fillStyle = "#38bdf8";
+          ctx.fillStyle = "#38d0f2";
           ctx.fill();
         }
 
-        drawGate(ctx, startX, cssW, cssH, "#22c55e", "START", Boolean(frame?.crossedStart));
-        drawGate(ctx, finishX, cssW, cssH, "#f97316", "FINISH", Boolean(frame?.crossedFinish));
+        drawGate(ctx, startX, cssW, cssH, "#38d0f2", "START", Boolean(frame?.crossedStart));
+        drawGate(ctx, finishX, cssW, cssH, "#f55422", "FINISH", Boolean(frame?.crossedFinish));
       }
 
       ctx.restore();
@@ -577,7 +577,7 @@ export default function SprintTimingLab({
       if (res.fallbackReason) setFallbackNote(res.fallbackReason);
       setSourceLabel(label);
     } catch {
-      setFallbackNote("Could not analyze sprint clip — reposition gates or run the calibrated demo.");
+      setFallbackNote("Could not analyze sprint clip. Reposition gates or run the calibrated demo.");
     } finally {
       setAnalyzing(false);
     }
@@ -1043,35 +1043,35 @@ export default function SprintTimingLab({
       <div className="spr-hud-grid" aria-live="polite">
         <div className="spr-hud-tile">
           <span>TOTAL TIME</span>
-          <strong style={{ color: "#38bdf8" }}>
-            {analysis.totalSec > 0 ? `${analysis.totalSec.toFixed(2)} s` : "—"}
+          <strong style={{ color: "#38d0f2" }}>
+            {analysis.totalSec > 0 ? `${analysis.totalSec.toFixed(2)} s` : "--"}
           </strong>
           <small>{spec.distanceM.toFixed(1)} m</small>
         </div>
         <div className="spr-hud-tile">
           <span>PEAK SPEED</span>
           <strong>
-            {analysis.peakSpeedMs > 0 ? `${analysis.peakSpeedMs.toFixed(2)} m/s` : "—"}
+            {analysis.peakSpeedMs > 0 ? `${analysis.peakSpeedMs.toFixed(2)} m/s` : "--"}
           </strong>
-          <small>{analysis.peakSpeedKmh > 0 ? `${analysis.peakSpeedKmh.toFixed(1)} km/h` : "—"}</small>
+          <small>{analysis.peakSpeedKmh > 0 ? `${analysis.peakSpeedKmh.toFixed(1)} km/h` : "--"}</small>
         </div>
         <div className="spr-hud-tile">
           <span>CADENCE</span>
-          <strong>{analysis.cadenceSpm !== null ? `${Math.round(analysis.cadenceSpm)} spm` : "—"}</strong>
+          <strong>{analysis.cadenceSpm !== null ? `${Math.round(analysis.cadenceSpm)} spm` : "--"}</strong>
           <small>{analysis.cadenceSps !== null ? `${analysis.cadenceSps.toFixed(2)} Hz` : "step rate"}</small>
         </div>
         <div className="spr-hud-tile">
           <span>STRIDE</span>
-          <strong>{analysis.avgStrideLengthM !== null ? `${analysis.avgStrideLengthM.toFixed(2)} m` : "—"}</strong>
+          <strong>{analysis.avgStrideLengthM !== null ? `${analysis.avgStrideLengthM.toFixed(2)} m` : "--"}</strong>
           <small>2x step length</small>
         </div>
         <div className="spr-hud-tile">
           <span>GCT</span>
-          <strong>{analysis.avgGctMs !== null ? `${Math.round(analysis.avgGctMs)} ms` : "—"}</strong>
+          <strong>{analysis.avgGctMs !== null ? `${Math.round(analysis.avgGctMs)} ms` : "--"}</strong>
           {gctLowConfidence ? (
             <small className="spr-gct-warn">&lt;120 fps low conf</small>
           ) : (
-            <small style={{ color: "var(--fa-green)" }}>{effectiveFps} fps high conf</small>
+            <small style={{ color: "var(--fx-state-cleared)" }}>{effectiveFps} fps high conf</small>
           )}
         </div>
       </div>
@@ -1080,7 +1080,7 @@ export default function SprintTimingLab({
         <div className="mlab-warning-banner">
           <span>
             {analysis.gctConfidenceWarning ??
-              "Capture FPS is below 120 fps — sprint GCT (80–135 ms) carries frame-step quantization. Record at 120–240 fps for reliable GCT."}
+              "Capture FPS is below 120 fps; sprint GCT (80-135 ms) carries frame-step quantization. Record at 120-240 fps for reliable GCT."}
           </span>
         </div>
       )}
@@ -1211,12 +1211,12 @@ function drawGate(
   // Label pill at top
   const labelW = label.length * 7 + 16;
   const pillX = Math.max(4, Math.min(x - labelW / 2, width - labelW - 4));
-  ctx.fillStyle = flash ? color : "rgba(11, 13, 10, 0.88)";
+  ctx.fillStyle = flash ? color : "rgba(7, 10, 17, 0.88)";
   ctx.fillRect(pillX, 42, labelW, 18);
   ctx.strokeStyle = color;
   ctx.lineWidth = 1;
   ctx.strokeRect(pillX, 42, labelW, 18);
-  ctx.fillStyle = flash ? "#050705" : color;
+  ctx.fillStyle = flash ? "#070a11" : color;
   ctx.font = "800 10px monospace";
   ctx.textAlign = "center";
   ctx.fillText(label, pillX + labelW / 2, 54);

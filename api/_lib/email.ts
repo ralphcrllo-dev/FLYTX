@@ -42,7 +42,7 @@ export function getEmailDeliveryConfig(): EmailDeliveryConfig {
   }
 
   if (resendApiKey) {
-    const resolvedFrom = mailFrom || "FA Zone <onboarding@resend.dev>";
+    const resolvedFrom = mailFrom || "FLYTX <onboarding@resend.dev>";
     const isResendSandbox = resolvedFrom.toLowerCase().includes("@resend.dev");
     return {
       configured: true,
@@ -112,7 +112,7 @@ async function sendViaSmtpTls(
   const boundary = `faz-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
   const fromHeader = cfg.fromAddress.includes("<")
     ? sanitizeHeaderField(cfg.fromAddress)
-    : `FA Zone North Caloocan <${fromAddr}>`;
+    : `FLYTX <${fromAddr}>`;
 
   const mimeMessage = [
     `From: ${fromHeader}`,
@@ -293,12 +293,12 @@ function getAppOrigin(): string {
 
 function renderEmailShell(title: string, bodyHtml: string): string {
   return `
-<div style="background:#0c0d0c;color:#f4f4f2;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;padding:24px;max-width:600px;margin:0 auto;border:1px solid #222522;border-radius:12px;">
-  <div style="font-size:12px;letter-spacing:0.1em;text-transform:uppercase;color:#22c55e;font-weight:700;margin-bottom:8px;">FA Zone · Thunderbird, North Caloocan</div>
-  <h1 style="margin:0 0 16px;font-size:20px;line-height:1.3;color:#ffffff;">${escapeHtml(title)}</h1>
-  <div style="font-size:14px;line-height:1.6;color:#d4d4d0;">${bodyHtml}</div>
-  <p style="margin:24px 0 0;font-size:12px;color:#8a8d89;border-top:1px solid #222522;padding-top:14px;">
-    FA Zone Athletic Performance Facility · Thunderbird, North Caloocan, Metro Manila
+<div style="background:#070a11;color:#f4f6fa;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;padding:24px;max-width:600px;margin:0 auto;border:1px solid #1c2231;border-radius:12px;">
+  <div style="font-size:12px;letter-spacing:0.1em;text-transform:uppercase;color:#f55422;font-weight:700;margin-bottom:8px;">FLYTX · Height Is Optional. Flight Is Trained.</div>
+  <h1 style="margin:0 0 16px;font-size:20px;line-height:1.3;color:#f4f6fa;">${escapeHtml(title)}</h1>
+  <div style="font-size:14px;line-height:1.6;color:#cdd4e0;">${bodyHtml}</div>
+  <p style="margin:24px 0 0;font-size:12px;color:#8f9bb0;border-top:1px solid #1c2231;padding-top:14px;">
+    FLYTX Jump Performance System · Philippines
   </p>
 </div>`.trim();
 }
@@ -313,11 +313,11 @@ export async function sendBookingCreatedEmails(booking: BookingRecord): Promise<
     prog?.mode === "DIGITAL_PROGRAM" ? "Online & Offline App Access (All 3 Tiers)" : `${booking.date} at ${booking.time}`;
 
   if (cfg.canDeliverToCustomers && booking.email) {
-    const subject = `FA Zone Booking Received: ${booking.bookingNumber}`;
+    const subject = `FLYTX Booking Received: ${booking.bookingNumber}`;
     const text = [
       `Hi ${booking.athleteName},`,
       ``,
-      `Your FA Zone reservation is logged and waiting for coach payment verification.`,
+      `Your FLYTX reservation is logged and waiting for coach payment verification.`,
       `Booking Code: ${booking.bookingNumber}`,
       `Program: ${booking.programName}`,
       `Schedule: ${scheduleLine}`,
@@ -332,23 +332,23 @@ export async function sendBookingCreatedEmails(booking: BookingRecord): Promise<
       `Reservation Logged (${booking.bookingNumber})`,
       `<p>Hi <strong>${escapeHtml(booking.athleteName)}</strong>,</p>
        <p>We received your transfer details and reserved your spot while our coaches verify your reference.</p>
-       <ul style="padding-left:18px;color:#f4f4f2;">
-         <li><strong>Booking Code:</strong> <span style="font-family:monospace;color:#22c55e;">${escapeHtml(booking.bookingNumber)}</span></li>
+       <ul style="padding-left:18px;color:#f4f6fa;">
+         <li><strong>Booking Code:</strong> <span style="font-family:monospace;color:#f55422;">${escapeHtml(booking.bookingNumber)}</span></li>
          <li><strong>Program:</strong> ${escapeHtml(booking.programName)}</li>
          <li><strong>Schedule:</strong> ${escapeHtml(scheduleLine)}</li>
          <li><strong>Amount:</strong> ₱${booking.totalAmountPhp} (${escapeHtml(booking.paymentMethod.toUpperCase())})</li>
          <li><strong>Reference:</strong> ${escapeHtml(booking.paymentReference)}</li>
        </ul>
-       <p>Open <a href="${portalUrl}" style="color:#22c55e;">FA Zone Training App</a> and sign in with your account once coaches confirm your transfer.</p>`
+       <p>Open <a href="${portalUrl}" style="color:#f55422;">FLYTX Training App</a> and sign in with your account once coaches confirm your transfer.</p>`
     );
 
     await sendEmailMessage({ to: booking.email, subject, text, html }).catch(() => {});
   }
 
   if (cfg.coachAlertEmail) {
-    const subject = `[FA Zone Alert] New Booking ${booking.bookingNumber} · ${booking.programName}`;
+    const subject = `[FLYTX Alert] New Booking ${booking.bookingNumber} · ${booking.programName}`;
     const text = [
-      `New FA Zone booking received:`,
+      `New FLYTX booking received:`,
       `Code: ${booking.bookingNumber}`,
       `Client: ${booking.athleteName} (Age ${booking.age})`,
       `Phone: ${booking.phone} · Email: ${booking.email}`,
@@ -371,7 +371,7 @@ export async function sendBookingCreatedEmails(booking: BookingRecord): Promise<
        <strong>Amount:</strong> ₱${booking.totalAmountPhp} (${escapeHtml(booking.paymentMethod.toUpperCase())})<br/>
        <strong>Ref:</strong> ${escapeHtml(booking.paymentReference)}<br/>
        <strong>Contact:</strong> ${escapeHtml(booking.phone)} · ${escapeHtml(booking.email)}</p>
-       <p>Review in <a href="${getAppOrigin()}/#/admin" style="color:#22c55e;">Coach Admin Console</a>.</p>`
+       <p>Review in <a href="${getAppOrigin()}/#/admin" style="color:#f55422;">Coach Admin Console</a>.</p>`
     );
 
     await sendEmailMessage({ to: cfg.coachAlertEmail, subject, text, html }).catch(() => {});
@@ -387,11 +387,11 @@ export async function sendBookingPaidEmail(booking: BookingRecord): Promise<void
   const scheduleLine =
     prog?.mode === "DIGITAL_PROGRAM" ? "Unlocked Forever (Beginner, Intermediate & Advanced)" : `${booking.date} at ${booking.time}`;
 
-  const subject = `Payment Confirmed! FA Zone App Unlocked (${booking.bookingNumber})`;
+  const subject = `Payment Confirmed! FLYTX App Unlocked (${booking.bookingNumber})`;
   const text = [
     `Hi ${booking.athleteName},`,
     ``,
-    `Your payment is verified and your FA Zone Jump Performance System account access is now UNLOCKED.`,
+    `Your payment is verified and your FLYTX Jump Performance System account access is now UNLOCKED.`,
     `Booking Code: ${booking.bookingNumber}`,
     `Program: ${booking.programName}`,
     `Access: ${scheduleLine}`,
@@ -403,12 +403,12 @@ export async function sendBookingPaidEmail(booking: BookingRecord): Promise<void
     `App Unlocked (${booking.bookingNumber})`,
     `<p>Hi <strong>${escapeHtml(booking.athleteName)}</strong>,</p>
      <p>Coaches verified your payment. Your account now unlocks Beginner, Intermediate, and Advanced jump workouts, Offline Motion Demos, Camera Jump &amp; RSI Analyzer, and Recovery Fueling.</p>
-     <ul style="padding-left:18px;color:#f4f4f2;">
-       <li><strong>Booking Code:</strong> <span style="font-family:monospace;color:#22c55e;">${escapeHtml(booking.bookingNumber)}</span></li>
+     <ul style="padding-left:18px;color:#f4f6fa;">
+       <li><strong>Booking Code:</strong> <span style="font-family:monospace;color:#38d0f2;">${escapeHtml(booking.bookingNumber)}</span></li>
        <li><strong>Program:</strong> ${escapeHtml(booking.programName)}</li>
        <li><strong>Access:</strong> ${escapeHtml(scheduleLine)}</li>
      </ul>
-     <p><a href="${portalUrl}" style="display:inline-block;padding:10px 16px;background:#22c55e;color:#05130a;font-weight:700;text-decoration:none;border-radius:6px;">Open FA Zone App</a></p>`
+     <p><a href="${portalUrl}" style="display:inline-block;padding:10px 16px;background:#f55422;color:#070a11;font-weight:700;text-decoration:none;border-radius:6px;">Open FLYTX App</a></p>`
   );
 
   await sendEmailMessage({ to: booking.email, subject, text, html }).catch(() => {});
@@ -420,11 +420,11 @@ export async function sendAccountResetOtpEmail(params: {
   otpCode: string;
   expiresMinutes: number;
 }): Promise<{ delivered: boolean; error?: string }> {
-  const subject = `FA Zone Password Reset Code: ${params.otpCode}`;
+  const subject = `FLYTX Password Reset Code: ${params.otpCode}`;
   const text = [
     `Hi ${params.fullName},`,
     ``,
-    `Use this 6-digit verification code to reset your FA Zone account password: ${params.otpCode}`,
+    `Use this 6-digit verification code to reset your FLYTX account password: ${params.otpCode}`,
     ``,
     `This code expires in ${params.expiresMinutes} minutes and can only be used once.`,
   ].join("\n");
@@ -432,11 +432,11 @@ export async function sendAccountResetOtpEmail(params: {
   const html = renderEmailShell(
     `Password Reset Code`,
     `<p>Hi <strong>${escapeHtml(params.fullName)}</strong>,</p>
-     <p>Enter this 6-digit code to reset your FA Zone account password:</p>
-     <div style="margin:16px 0;padding:14px 18px;background:#161816;border:1px solid #22c55e;border-radius:8px;font-family:monospace;font-size:28px;font-weight:700;letter-spacing:0.25em;color:#22c55e;text-align:center;">
+     <p>Enter this 6-digit code to reset your FLYTX account password:</p>
+     <div style="margin:16px 0;padding:14px 18px;background:#141925;border:1px solid #f55422;border-radius:8px;font-family:monospace;font-size:28px;font-weight:700;letter-spacing:0.25em;color:#f55422;text-align:center;">
        ${escapeHtml(params.otpCode)}
      </div>
-     <p style="font-size:13px;color:#8a8d89;">Expires in ${params.expiresMinutes} minutes. Ignore this email if you did not request a password reset.</p>`
+     <p style="font-size:13px;color:#8f9bb0;">Expires in ${params.expiresMinutes} minutes. Ignore this email if you did not request a password reset.</p>`
   );
 
   const res = await sendEmailMessage({ to: params.toEmail, subject, text, html });
@@ -450,7 +450,7 @@ export async function sendPortalOtpEmail(params: {
   otpCode: string;
   expiresMinutes: number;
 }): Promise<{ delivered: boolean; error?: string }> {
-  const subject = `FA Zone Portal Verification Code: ${params.otpCode}`;
+  const subject = `FLYTX Portal Verification Code: ${params.otpCode}`;
   const text = [
     `Hi ${params.athleteName},`,
     ``,
@@ -460,13 +460,13 @@ export async function sendPortalOtpEmail(params: {
   ].join("\n");
 
   const html = renderEmailShell(
-    `Your FA Zone Verification Code`,
+    `Your FLYTX Verification Code`,
     `<p>Hi <strong>${escapeHtml(params.athleteName)}</strong>,</p>
      <p>Enter this 6-digit code to open your Athlete Portal for booking <strong>${escapeHtml(params.bookingNumber)}</strong>:</p>
-     <div style="margin:16px 0;padding:14px 18px;background:#161816;border:1px solid #22c55e;border-radius:8px;font-family:monospace;font-size:28px;font-weight:700;letter-spacing:0.25em;color:#22c55e;text-align:center;">
+     <div style="margin:16px 0;padding:14px 18px;background:#141925;border:1px solid #38d0f2;border-radius:8px;font-family:monospace;font-size:28px;font-weight:700;letter-spacing:0.25em;color:#38d0f2;text-align:center;">
        ${escapeHtml(params.otpCode)}
      </div>
-     <p style="font-size:13px;color:#8a8d89;">Expires in ${params.expiresMinutes} minutes. Ignore this email if you did not request Portal login.</p>`
+     <p style="font-size:13px;color:#8f9bb0;">Expires in ${params.expiresMinutes} minutes. Ignore this email if you did not request Portal login.</p>`
   );
 
   const res = await sendEmailMessage({ to: params.toEmail, subject, text, html });
@@ -477,9 +477,9 @@ export async function sendInquiryAlertEmail(inquiry: InquiryRecord): Promise<voi
   const cfg = getEmailDeliveryConfig();
   if (!cfg.configured || !cfg.coachAlertEmail) return;
 
-  const subject = `[FA Zone Inquiry] ${inquiry.interest} · ${inquiry.name}`;
+  const subject = `[FLYTX Inquiry] ${inquiry.interest} · ${inquiry.name}`;
   const text = [
-    `New FA Zone training inquiry:`,
+    `New FLYTX training inquiry:`,
     `Name: ${inquiry.name} (Age ${inquiry.age})`,
     `Email: ${inquiry.email} · Phone: ${inquiry.phone || "-"}`,
     `Channel: ${inquiry.sourceChannel} ${inquiry.socialHandle}`,
@@ -492,7 +492,7 @@ export async function sendInquiryAlertEmail(inquiry: InquiryRecord): Promise<voi
     `<p><strong>Interest:</strong> ${escapeHtml(inquiry.interest)}<br/>
      <strong>Age:</strong> ${escapeHtml(inquiry.age)} · <strong>Channel:</strong> ${escapeHtml(inquiry.sourceChannel)} ${escapeHtml(inquiry.socialHandle)}<br/>
      <strong>Contact:</strong> ${escapeHtml(inquiry.email)} · ${escapeHtml(inquiry.phone || "-")}</p>
-     <p style="padding:12px;background:#161816;border-radius:6px;border:1px solid #222522;color:#f4f4f2;">${escapeHtml(inquiry.message)}</p>`
+     <p style="padding:12px;background:#141925;border-radius:6px;border:1px solid #1c2231;color:#f4f6fa;">${escapeHtml(inquiry.message)}</p>`
   );
 
   await sendEmailMessage({ to: cfg.coachAlertEmail, subject, text, html }).catch(() => {});

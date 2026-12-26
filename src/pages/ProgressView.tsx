@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { VALID_JUMP_PROTOCOLS, type EquipmentTrack, type JumpProtocol } from "../../shared/catalog";
 import { Icon } from "../components/Icons";
 import {
@@ -7,6 +7,18 @@ import {
   getMondayOfWeek,
   shiftManilaDate,
 } from "../components/TrainingStackCalendar";
+import {
+  clampDunkLineCm,
+  computeDunkGap,
+  computeSwcVerdict,
+  diagnoseWeakLink,
+  MAX_DUNK_LINE_CM,
+  MIN_DUNK_LINE_CM,
+  RIM_HEIGHT_CM,
+  summarizeDunkAttempts,
+  type DunkAttemptOutcome,
+  type SwcVerdictKind,
+} from "../data/flightDiagnosis";
 import { cmToInches, formatHeightUnit, formatWeightUnit } from "../data/jumpPhysics";
 import {
   computeEur,
@@ -102,7 +114,7 @@ function TrendLineSvg({
           return (
             <g key={t}>
               <line x1={padX} x2={w - padX} y1={gy} y2={gy} stroke="rgba(255,255,255,0.08)" strokeDasharray="3 3" />
-              <text x={padX - 6} y={gy + 4} textAnchor="end" fill="#9ca3af" fontSize="9.5" fontFamily="var(--fa-mono)">
+              <text x={padX - 6} y={gy + 4} textAnchor="end" fill="#8f9bb0" fontSize="9.5" fontFamily="var(--fa-mono)">
                 {labelVal.toFixed(unit === "s" ? 2 : unit === "m/s" ? 2 : 0)}
               </text>
             </g>
@@ -120,19 +132,19 @@ function TrendLineSvg({
         )}
         {coords.map((c, idx) => (
           <g key={`${c.label}-${idx}`}>
-            <circle cx={c.x} cy={c.y} r={4} fill={stroke} stroke="#0b0d0a" strokeWidth={1.5} />
+            <circle cx={c.x} cy={c.y} r={4} fill={stroke} stroke="#070a11" strokeWidth={1.5} />
             <text
               x={c.x}
               y={c.y - 9}
               textAnchor="middle"
-              fill="#f5f5f4"
+              fill="#f4f6fa"
               fontSize="9.5"
               fontWeight="700"
               fontFamily="var(--fa-mono)"
             >
               {c.value.toFixed(unit === "s" ? 2 : unit === "m/s" ? 2 : 1)}
             </text>
-            <text x={c.x} y={h - 8} textAnchor="middle" fill="#9ca3af" fontSize="9" fontFamily="var(--fa-mono)">
+            <text x={c.x} y={h - 8} textAnchor="middle" fill="#8f9bb0" fontSize="9" fontFamily="var(--fa-mono)">
               {c.label}
             </text>
           </g>
@@ -140,6 +152,189 @@ function TrendLineSvg({
       </svg>
       {invertNote && <p className="ja-chart-caption">{invertNote}</p>}
     </div>
+  );
+}
+
+function swcLabel(verdict: SwcVerdictKind): { text: string; tone: "is-good" | "is-warn" | "is-high" | "is-neutral" } {
+  if (verdict === "better") return { text: "True Gain", tone: "is-good" };
+  if (verdict === "worse") return { text: "Fatigue Drop", tone: "is-high" };
+  if (verdict === "trivial") return { text: "Noise / Trivial", tone: "is-warn" };
+  return { text: "Need 3 Tests", tone: "is-neutral" };
+}
+
+function DunkTrajectoryChart({
+  rows,
+  standingReachCm,
+  dunkLineCm,
+}: {
+  rows: { id: string; date: string; protocolLabel: string; jumpCm: number; peakReachCm: number; gapToDunkCm: number }[];
+  standingReachCm: number;
+  dunkLineCm: number;
+}) {
+  const w = 460;
+  const h = 190;
+  const padX = 42;
+  const padTop = 20;
+  const padBot = 30;
+  const plotW = w - padX * 2;
+  const plotH = h - padTop - padBot;
+
+  const allVals = [standingReachCm, RIM_HEIGHT_CM, dunkLineCm, ...rows.map((r) => r.peakReachCm)];
+  const rawMin = Math.min(...allVals);
+  const rawMax = Math.max(...allVals);
+  const minV = Math.floor((rawMin - 8) / 5) * 5;
+  const maxV = Math.ceil((rawMax + 8) / 5) * 5;
+  const span = Math.max(10, maxV - minV);
+
+  const toY = (val: number) => padTop + plotH * (1 - (val - minV) / span);
+  const coords = rows.map((r, i) => ({
+    ...r,
+    x: rows.length === 1 ? padX + plotW / 2 : padX + (i / (rows.length - 1)) * plotW,
+    y: toY(r.peakReachCm),
+  }));
+  const poly = coords.map((c) => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(" ");
+  const rimY = toY(RIM_HEIGHT_CM);
+  const dunkY = toY(dunkLineCm);
+
+  return (
+    <figure style={{ margin: 0, display: "grid", gap: "0.65rem" }}>
+      <div className="prog-svg-wrap">
+        <svg
+          viewBox={`0 0 ${w} ${h}`}
+          className="ja-chart-svg"
+          role="img"
+          aria-label={`Peak reach trajectory versus ${RIM_HEIGHT_CM} cm rim and ${dunkLineCm} cm dunk line`}
+        >
+          {/* Dunk Line Reference */}
+          <line
+            x1={padX}
+            x2={w - padX}
+            y1={dunkY}
+            y2={dunkY}
+            stroke="#38d0f2"
+            strokeWidth={1.5}
+            strokeDasharray="6 4"
+          />
+          <text x={w - padX - 4} y={dunkY - 5} textAnchor="end" fill="#38d0f2" fontSize="9.5" fontWeight="700" fontFamily="var(--fa-mono)">
+            Dunk Line {dunkLineCm} cm
+          </text>
+          <text x={padX - 6} y={dunkY + 3} textAnchor="end" fill="#38d0f2" fontSize="9" fontFamily="var(--fa-mono)">
+            {dunkLineCm}
+          </text>
+
+          {/* 305 cm Rim Reference */}
+          <line
+            x1={padX}
+            x2={w - padX}
+            y1={rimY}
+            y2={rimY}
+            stroke="#f5a623"
+            strokeWidth={1.5}
+            strokeDasharray="4 4"
+          />
+          <text x={padX + 4} y={rimY + 12} textAnchor="start" fill="#f5c451" fontSize="9.5" fontWeight="700" fontFamily="var(--fa-mono)">
+            Rim {RIM_HEIGHT_CM} cm
+          </text>
+          <text x={padX - 6} y={rimY + 3} textAnchor="end" fill="#f5c451" fontSize="9" fontFamily="var(--fa-mono)">
+            {RIM_HEIGHT_CM}
+          </text>
+
+          {/* Baseline Standing Reach tick */}
+          <line
+            x1={padX}
+            x2={w - padX}
+            y1={toY(standingReachCm)}
+            y2={toY(standingReachCm)}
+            stroke="rgba(255,255,255,0.14)"
+          />
+          <text x={padX - 6} y={toY(standingReachCm) + 3} textAnchor="end" fill="#8f9bb0" fontSize="9" fontFamily="var(--fa-mono)">
+            {Math.round(standingReachCm)}
+          </text>
+
+          {coords.length >= 2 && (
+            <polyline
+              fill="none"
+              stroke="#f4f6fa"
+              strokeWidth={2.25}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              points={poly}
+            />
+          )}
+
+          {coords.map((c, idx) => (
+            <g key={`${c.id}-${idx}`}>
+              <circle
+                cx={c.x}
+                cy={c.y}
+                r={4.2}
+                fill={c.peakReachCm >= dunkLineCm ? "#38d0f2" : c.peakReachCm >= RIM_HEIGHT_CM ? "#f5a623" : "#f4f6fa"}
+                stroke="#070a11"
+                strokeWidth={1.5}
+              />
+              <text
+                x={c.x}
+                y={c.y - 8}
+                textAnchor="middle"
+                fill="#f4f6fa"
+                fontSize="9"
+                fontWeight="700"
+                fontFamily="var(--fa-mono)"
+              >
+                {c.peakReachCm.toFixed(0)}
+              </text>
+              <text x={c.x} y={h - 9} textAnchor="middle" fill="#8f9bb0" fontSize="8.5" fontFamily="var(--fa-mono)">
+                {c.date.slice(5)}
+              </text>
+            </g>
+          ))}
+        </svg>
+      </div>
+      <figcaption className="muted" style={{ fontSize: "0.78rem" }}>
+        Peak Reach (Standing Reach {Math.round(standingReachCm)} cm + Jump Height) plotted against the {RIM_HEIGHT_CM} cm rim and your {dunkLineCm} cm dunk line.
+      </figcaption>
+      {rows.length > 0 && (
+        <div style={{ overflowX: "auto" }}>
+          <table
+            style={{
+              width: "100%",
+              borderCollapse: "collapse",
+              fontSize: "0.78rem",
+              fontFamily: "var(--fa-mono)",
+              fontVariantNumeric: "tabular-nums",
+            }}
+          >
+            <caption style={{ textAlign: "left", paddingBottom: "0.35rem", color: "var(--fa-text-muted)", fontFamily: "var(--fa-body)" }}>
+              Peak Reach Test Summary (last {rows.length} tests)
+            </caption>
+            <thead>
+              <tr style={{ borderBottom: "1px solid var(--fa-border-control)", color: "var(--fa-text-muted)" }}>
+                <th scope="col" style={{ textAlign: "left", padding: "0.35rem 0.45rem" }}>Date</th>
+                <th scope="col" style={{ textAlign: "left", padding: "0.35rem 0.45rem" }}>Test</th>
+                <th scope="col" style={{ textAlign: "right", padding: "0.35rem 0.45rem" }}>Jump</th>
+                <th scope="col" style={{ textAlign: "right", padding: "0.35rem 0.45rem" }}>Peak Reach</th>
+                <th scope="col" style={{ textAlign: "right", padding: "0.35rem 0.45rem" }}>To Dunk Line</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.slice(-6).reverse().map((r) => (
+                <tr key={r.id} style={{ borderBottom: "1px solid var(--fa-border)" }}>
+                  <td style={{ padding: "0.35rem 0.45rem" }}>{r.date}</td>
+                  <td style={{ padding: "0.35rem 0.45rem" }}>{r.protocolLabel}</td>
+                  <td style={{ padding: "0.35rem 0.45rem", textAlign: "right" }}>{r.jumpCm.toFixed(1)} cm</td>
+                  <td style={{ padding: "0.35rem 0.45rem", textAlign: "right", color: r.peakReachCm >= dunkLineCm ? "var(--fx-state-cleared)" : "var(--fa-white)" }}>
+                    {r.peakReachCm.toFixed(1)} cm
+                  </td>
+                  <td style={{ padding: "0.35rem 0.45rem", textAlign: "right", color: r.gapToDunkCm <= 0 ? "var(--fx-state-cleared)" : "var(--fa-text-secondary)" }}>
+                    {r.gapToDunkCm <= 0 ? `+${Math.abs(r.gapToDunkCm).toFixed(1)} cm cleared` : `-${r.gapToDunkCm.toFixed(1)} cm`}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </figure>
   );
 }
 
@@ -155,6 +350,8 @@ export default function ProgressView({
   sprintSessions = [],
   stackPlans = [],
   onUpdateProfile,
+  onUpdateFlightTargets,
+  onLogDunkAttempt,
   onToggleWeightUnit,
   onToggleLengthUnit,
   onOpenMeasure,
@@ -174,6 +371,12 @@ export default function ProgressView({
   sprintSessions?: SprintSessionRecord[];
   stackPlans?: StackPlanEntryRecord[];
   onUpdateProfile: (patch: Partial<Omit<AthleteProfileLocal, "id" | "accountId">>) => void;
+  onUpdateFlightTargets?: (targets: {
+    dunkLineCm?: number;
+    squat1RmKg?: number | null;
+    standingReachCm?: number;
+  }) => Promise<void> | void;
+  onLogDunkAttempt?: (outcome: DunkAttemptOutcome) => Promise<void> | void;
   onToggleWeightUnit: () => void;
   onToggleLengthUnit: () => void;
   onOpenMeasure: () => void;
@@ -189,6 +392,25 @@ export default function ProgressView({
   const [backupNotice, setBackupNotice] = useState<string | null>(null);
   const [backupError, setBackupError] = useState<string | null>(null);
   const [playingBlobUrl, setPlayingBlobUrl] = useState<{ id: string; url: string } | null>(null);
+  const [dunkLineDraft, setDunkLineDraft] = useState(() => String(clampDunkLineCm(profile.dunkLineCm)));
+  const [squatDraft, setSquatDraft] = useState(() =>
+    typeof profile.squat1RmKg === "number" && profile.squat1RmKg > 0
+      ? String(weightUnit === "lb" ? Math.round(profile.squat1RmKg * 2.20462) : profile.squat1RmKg)
+      : ""
+  );
+  const [targetsNotice, setTargetsNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    setDunkLineDraft(String(clampDunkLineCm(profile.dunkLineCm)));
+  }, [profile.dunkLineCm]);
+
+  useEffect(() => {
+    setSquatDraft(
+      typeof profile.squat1RmKg === "number" && profile.squat1RmKg > 0
+        ? String(weightUnit === "lb" ? Math.round(profile.squat1RmKg * 2.20462) : profile.squat1RmKg)
+        : ""
+    );
+  }, [profile.squat1RmKg, weightUnit]);
 
   const launchSuite = (suite: "jump" | "lift" | "sprint") => {
     if (onOpenLabSuite) {
@@ -236,6 +458,130 @@ export default function ProgressView({
     () => (latestLeft && latestRight ? computeSingleLegAsymmetry(latestLeft.heightCm, latestRight.heightCm) : null),
     [latestLeft, latestRight]
   );
+
+  // --- FLYTX Dunk Line Trajectory, SWC Real-Change, 3-Pillar Weak Link & Court Tally ---
+  const flightAnalytics = useMemo(() => {
+    const dunkLineCm = clampDunkLineCm(profile.dunkLineCm);
+    const chrono = [...measurements].sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt));
+
+    const trajectoryRows = chrono.slice(-12).map((j) => {
+      const gap = computeDunkGap({
+        standingReachCm: profile.standingReachCm,
+        bestJumpCm: j.heightCm,
+        dunkLineCm,
+      });
+      return {
+        id: j.id,
+        date: j.manilaDate,
+        protocolLabel: PROTOCOL_LABELS[j.protocol]?.shortLabel ?? j.protocol.toUpperCase(),
+        jumpCm: j.heightCm,
+        peakReachCm: gap.peakReachCm,
+        gapToDunkCm: gap.gapToDunkCm,
+      };
+    });
+
+    const cmjChrono = chrono.filter(
+      (j) =>
+        j.protocol === "cmj" &&
+        (!j.subProtocol || j.subProtocol === "cmj") &&
+        j.side !== "left" &&
+        j.side !== "right"
+    );
+    const rsiChrono = chrono.filter((j) => typeof j.rsi === "number" && j.rsi > 0);
+    const sjRows = chrono.filter((j) => j.subProtocol === "squat_jump");
+    const approachRows = chrono.filter(
+      (j) => j.protocol === "approach_2ft" || j.protocol === "approach_1ft"
+    );
+    const dropRows = chrono.filter(
+      (j) => j.protocol === "drop_rsi" || j.subProtocol === "drop_rsi" || j.subProtocol === "repeat_rsi_10_5"
+    );
+
+    const cmjSwc =
+      cmjChrono.length >= 1
+        ? computeSwcVerdict(
+            cmjChrono.slice(0, -1).map((j) => j.heightCm),
+            cmjChrono[cmjChrono.length - 1]!.heightCm
+          )
+        : computeSwcVerdict([], 0);
+
+    const rsiSwc =
+      rsiChrono.length >= 1
+        ? computeSwcVerdict(
+            rsiChrono.slice(0, -1).map((j) => j.rsi!),
+            rsiChrono[rsiChrono.length - 1]!.rsi!
+          )
+        : computeSwcVerdict([], 0);
+
+    const squatLifts = liftSessions.filter(
+      (s) => s.exercise.toLowerCase().includes("squat") && typeof s.estimated1RmKg === "number" && s.estimated1RmKg > 0
+    );
+    const derivedSquat1RmKg =
+      squatLifts.length > 0 ? Math.max(...squatLifts.map((s) => s.estimated1RmKg ?? 0)) : null;
+    const effectiveSquat1RmKg =
+      typeof profile.squat1RmKg === "number" && profile.squat1RmKg > 0
+        ? profile.squat1RmKg
+        : derivedSquat1RmKg;
+
+    const bestCmjCm = cmjChrono.length > 0 ? Math.max(...cmjChrono.map((j) => j.heightCm)) : null;
+    const bestSquatJumpCm = sjRows.length > 0 ? Math.max(...sjRows.map((j) => j.heightCm)) : null;
+    const bestApproachCm = approachRows.length > 0 ? Math.max(...approachRows.map((j) => j.heightCm)) : null;
+    const bestRsi = rsiChrono.length > 0 ? Math.max(...rsiChrono.map((j) => j.rsi!)) : null;
+    const gctMsVals = dropRows
+      .map((j) => (typeof j.gctSec === "number" && j.gctSec > 0 ? j.gctSec * 1000 : null))
+      .filter((v): v is number => v !== null);
+    const bestGctMs = gctMsVals.length > 0 ? Math.min(...gctMsVals) : null;
+
+    const diagnosis = diagnoseWeakLink({
+      bodyWeightKg: profile.weightKg,
+      estimatedSquat1RmKg: effectiveSquat1RmKg,
+      bestCmjCm,
+      bestSquatJumpCm,
+      bestApproachCm,
+      bestRsi,
+      bestGctMs,
+      recentCmjCm: cmjChrono.map((j) => j.heightCm),
+    });
+
+    const attemptSummary = summarizeDunkAttempts(profile.dunkAttempts ?? []);
+
+    return {
+      dunkLineCm,
+      trajectoryRows,
+      cmjSwc,
+      rsiSwc,
+      diagnosis,
+      attemptSummary,
+    };
+  }, [measurements, liftSessions, profile.dunkAttempts, profile.dunkLineCm, profile.squat1RmKg, profile.standingReachCm, profile.weightKg]);
+
+  const handleSaveFlightTargets = async () => {
+    setTargetsNotice(null);
+    const nextLine = clampDunkLineCm(Number(dunkLineDraft));
+    const trimmedSquat = squatDraft.trim();
+    let nextSquatKg: number | null | undefined = undefined;
+    if (trimmedSquat === "") {
+      nextSquatKg = null;
+    } else {
+      const parsed = Number(trimmedSquat);
+      if (Number.isFinite(parsed) && parsed > 0) {
+        const kgVal = weightUnit === "lb" ? parsed / 2.20462 : parsed;
+        nextSquatKg = Math.round(Math.min(400, Math.max(20, kgVal)) * 10) / 10;
+      }
+    }
+    if (onUpdateFlightTargets) {
+      await onUpdateFlightTargets({
+        dunkLineCm: nextLine,
+        ...(nextSquatKg !== undefined ? { squat1RmKg: nextSquatKg } : {}),
+      });
+    } else {
+      onUpdateProfile({
+        dunkLineCm: nextLine,
+        ...(nextSquatKg !== undefined ? { squat1RmKg: nextSquatKg } : {}),
+      });
+    }
+    setDunkLineDraft(String(nextLine));
+    setTargetsNotice("Saved FLYTX targets.");
+  };
 
   // --- Pillar 2: Lift VBT Analytics ---
   const liftExercises = useMemo(
@@ -359,7 +705,7 @@ export default function ProgressView({
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `fazone-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = `flytx-backup-${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
       URL.revokeObjectURL(url);
       setBackupNotice("Exported offline JSON backup cleanly (includes lifts, sprints & stack plans).");
@@ -382,7 +728,7 @@ export default function ProgressView({
         `Restored ${res.workoutsImported} workouts, ${res.jumpsImported} jumps, ${res.checkinsImported} check-ins, ${res.liftVbtImported} lifts, ${res.sprintImported} sprints & ${res.stackPlansImported} stack plans.`
       );
     } catch (err) {
-      setBackupError(err instanceof Error ? err.message : "Invalid FA Zone JSON backup file.");
+      setBackupError(err instanceof Error ? err.message : "Invalid FLYTX JSON backup file.");
     }
   };
 
@@ -415,6 +761,234 @@ export default function ProgressView({
       {/* PILLAR 1: JUMP & RSI */}
       {pillar === "jump" && (
         <>
+          {/* FLYTX Dunk Line Reach Trajectory Card */}
+          <section className="dcard" style={{ display: "grid", gap: "0.95rem" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.75rem", flexWrap: "wrap" }}>
+              <div>
+                <h2 style={{ margin: 0, fontSize: "1.2rem", fontWeight: 800 }}>Dunk Line Reach Trajectory</h2>
+                <span className="muted" style={{ fontSize: "0.82rem" }}>
+                  Peak Reach vs {RIM_HEIGHT_CM} cm Rim &amp; {flightAnalytics.dunkLineCm} cm Dunk Line
+                </span>
+              </div>
+              <span
+                className="meta-pill tabular-nums"
+                style={{ color: "var(--fa-green)", borderColor: "var(--fa-border-strong)" }}
+              >
+                Target {flightAnalytics.dunkLineCm} cm
+              </span>
+            </div>
+
+            {flightAnalytics.trajectoryRows.length === 0 ? (
+              <div className="prog-empty">
+                <p className="muted" style={{ margin: 0 }}>
+                  Log your first jump test in Lab to plot Peak Reach against the {RIM_HEIGHT_CM} cm rim and {flightAnalytics.dunkLineCm} cm dunk line.
+                </p>
+                <button type="button" className="fa-btn fa-btn--primary fa-btn--small" onClick={() => launchSuite("jump")}>
+                  Run Lab Test
+                </button>
+              </div>
+            ) : (
+              <DunkTrajectoryChart
+                rows={flightAnalytics.trajectoryRows}
+                standingReachCm={profile.standingReachCm}
+                dunkLineCm={flightAnalytics.dunkLineCm}
+              />
+            )}
+
+            {/* SWC Real-Change Verdicts */}
+            <div className="mlab-insight-grid">
+              {(
+                [
+                  { label: "CMJ SWC Verdict", swc: flightAnalytics.cmjSwc, unit: "cm" },
+                  { label: "Drop RSI SWC Verdict", swc: flightAnalytics.rsiSwc, unit: "RSI" },
+                ] as const
+              ).map((entry) => {
+                const badge = swcLabel(entry.swc.verdict);
+                return (
+                  <div
+                    key={entry.label}
+                    style={{
+                      padding: "0.75rem 0.85rem",
+                      borderRadius: "var(--fa-radius-sm)",
+                      background: "var(--fa-surface-raised)",
+                      border: "1px solid var(--fa-border)",
+                      display: "grid",
+                      gap: "0.35rem",
+                    }}
+                  >
+                    <div className="mlab-insight-card__head">
+                      <strong style={{ fontSize: "0.86rem" }}>{entry.label}</strong>
+                      <span className={`mlab-flag ${badge.tone}`}>{badge.text}</span>
+                    </div>
+                    <p className="muted tabular-nums" style={{ margin: 0, fontSize: "0.78rem", lineHeight: 1.4 }}>
+                      {entry.swc.summary}
+                      {entry.swc.verdict !== "insufficient" ? ` (${entry.unit})` : ""}
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* 3-Pillar Weak-Link Breakdown + Editable Flight Targets */}
+          <section className="dcard" style={{ display: "grid", gap: "0.95rem" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "0.75rem", flexWrap: "wrap" }}>
+              <div>
+                <h2 style={{ margin: 0, fontSize: "1.15rem", fontWeight: 800 }}>3-Pillar Weak-Link Breakdown</h2>
+                <span className="muted" style={{ fontSize: "0.82rem" }}>
+                  Active focus: <strong style={{ color: "var(--fa-white)" }}>{flightAnalytics.diagnosis.title}</strong> · {flightAnalytics.diagnosis.headline}
+                </span>
+              </div>
+            </div>
+
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fit, minmax(13.5rem, 1fr))",
+                gap: "0.65rem",
+              }}
+            >
+              {(
+                [
+                  flightAnalytics.diagnosis.pillars.force,
+                  flightAnalytics.diagnosis.pillars.reactive,
+                  flightAnalytics.diagnosis.pillars.transfer,
+                ] as const
+              ).map((p) => {
+                const badgeClass =
+                  p.status === "strong" ? "is-good" : p.status === "below_target" ? "is-warn" : "is-neutral";
+                const statusText =
+                  p.status === "strong" ? "Cleared" : p.status === "below_target" ? "Priority" : "Needs Test";
+                return (
+                  <div
+                    key={p.key}
+                    style={{
+                      padding: "0.8rem",
+                      borderRadius: "var(--fa-radius-sm)",
+                      background: "var(--fa-surface-raised)",
+                      border: "1px solid var(--fa-border)",
+                      display: "grid",
+                      gap: "0.35rem",
+                    }}
+                  >
+                    <div className="mlab-insight-card__head">
+                      <strong style={{ fontSize: "0.85rem" }}>{p.label}</strong>
+                      <span className={`mlab-flag ${badgeClass}`}>{statusText}</span>
+                    </div>
+                    <div className="tabular-nums" style={{ fontSize: "1.08rem", fontWeight: 800, color: "var(--fa-white)" }}>
+                      {p.valueLabel}
+                    </div>
+                    <span className="muted tabular-nums" style={{ fontSize: "0.72rem", fontFamily: "var(--fa-mono)" }}>
+                      Target: {p.targetLabel}
+                    </span>
+                    <p className="muted" style={{ margin: 0, fontSize: "0.78rem", lineHeight: 1.4 }}>
+                      {p.note}
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div
+              style={{
+                paddingTop: "0.75rem",
+                borderTop: "1px solid var(--fa-border)",
+                display: "grid",
+                gap: "0.65rem",
+              }}
+            >
+              <div className="field-row">
+                <div className="field">
+                  <label htmlFor="flight-squat-1rm">Estimated Squat 1RM ({weightUnit.toUpperCase()})</label>
+                  <input
+                    id="flight-squat-1rm"
+                    type="number"
+                    inputMode="decimal"
+                    min={0}
+                    max={weightUnit === "lb" ? 880 : 400}
+                    placeholder={weightUnit === "lb" ? "e.g. 225" : "e.g. 105"}
+                    value={squatDraft}
+                    onChange={(e) => {
+                      setTargetsNotice(null);
+                      setSquatDraft(e.target.value);
+                    }}
+                  />
+                </div>
+                <div className="field">
+                  <label htmlFor="flight-dunk-line">Dunk Line Target ({MIN_DUNK_LINE_CM}-{MAX_DUNK_LINE_CM} cm)</label>
+                  <input
+                    id="flight-dunk-line"
+                    type="number"
+                    inputMode="numeric"
+                    min={MIN_DUNK_LINE_CM}
+                    max={MAX_DUNK_LINE_CM}
+                    value={dunkLineDraft}
+                    onChange={(e) => {
+                      setTargetsNotice(null);
+                      setDunkLineDraft(e.target.value);
+                    }}
+                  />
+                </div>
+              </div>
+              <div style={{ display: "flex", alignItems: "center", gap: "0.65rem", flexWrap: "wrap" }}>
+                <button type="button" className="fa-btn fa-btn--primary fa-btn--small" onClick={() => void handleSaveFlightTargets()}>
+                  Save Flight Targets
+                </button>
+                {targetsNotice && (
+                  <span role="status" style={{ fontSize: "0.8rem", color: "var(--fa-green)", fontWeight: 600 }}>
+                    {targetsNotice}
+                  </span>
+                )}
+              </div>
+            </div>
+          </section>
+
+          {/* Court Dunk Attempt Summary Tally */}
+          <section className="dcard" style={{ display: "grid", gap: "0.75rem" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.75rem", flexWrap: "wrap" }}>
+              <div>
+                <h2 style={{ margin: 0, fontSize: "1.1rem", fontWeight: 800 }}>Court Dunk Attempt Tally</h2>
+                <span className="muted tabular-nums" style={{ fontSize: "0.8rem" }}>
+                  {flightAnalytics.attemptSummary.total} logged · {flightAnalytics.attemptSummary.dunkRatePct}% dunk rate
+                  {flightAnalytics.attemptSummary.lastAttempt
+                    ? ` · Last: ${flightAnalytics.attemptSummary.lastAttempt.outcome.replace("_", " ")}`
+                    : ""}
+                </span>
+              </div>
+              {onLogDunkAttempt && (
+                <div style={{ display: "flex", gap: "0.35rem", flexWrap: "wrap" }}>
+                  <button type="button" className="mini-pill is-active" onClick={() => void onLogDunkAttempt("dunked")}>
+                    + Dunked
+                  </button>
+                  <button type="button" className="mini-pill" onClick={() => void onLogDunkAttempt("rim_touch")}>
+                    + Rim Touch
+                  </button>
+                  <button type="button" className="mini-pill" onClick={() => void onLogDunkAttempt("short")}>
+                    + Short
+                  </button>
+                </div>
+              )}
+            </div>
+            <div className="recap-stats tabular-nums">
+              <div>
+                <span>Dunked</span>
+                <strong style={{ color: "var(--fa-green)" }}>{flightAnalytics.attemptSummary.dunked}</strong>
+              </div>
+              <div>
+                <span>Rim Touch</span>
+                <strong style={{ color: "#f5c451" }}>{flightAnalytics.attemptSummary.rimTouch}</strong>
+              </div>
+              <div>
+                <span>Short</span>
+                <strong>{flightAnalytics.attemptSummary.short}</strong>
+              </div>
+              <div>
+                <span>Total Logged</span>
+                <strong>{flightAnalytics.attemptSummary.total}</strong>
+              </div>
+            </div>
+          </section>
+
           <section className="dcard">
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.75rem", flexWrap: "wrap", marginBottom: "0.85rem" }}>
               <div>
@@ -542,7 +1116,7 @@ export default function ProgressView({
                   <p className="mlab-insight-card__meta">
                     L: <strong>{formatHeightUnit(latestLeft.heightCm, lengthUnit)}</strong> · R:{" "}
                     <strong>{formatHeightUnit(latestRight.heightCm, lengthUnit)}</strong> · Dominant:{" "}
-                    <strong>{asymResult.dominantSide ? asymResult.dominantSide.toUpperCase() : "—"}</strong>
+                    <strong>{asymResult.dominantSide ? asymResult.dominantSide.toUpperCase() : "-"}</strong>
                   </p>
                   {asymResult.diffCm !== null && (
                     <span className="muted" style={{ fontSize: "0.76rem" }}>
@@ -613,23 +1187,23 @@ export default function ProgressView({
                 <div>
                   <span>Best Mean Vel</span>
                   <strong style={{ color: "var(--fa-green)" }}>
-                    {bestMeanVel !== null ? `${bestMeanVel.toFixed(2)} m/s` : "—"}
+                    {bestMeanVel !== null ? `${bestMeanVel.toFixed(2)} m/s` : "-"}
                   </strong>
                 </div>
                 <div>
                   <span>Latest Mean Vel</span>
-                  <strong>{latestLift ? `${latestLift.bestMeanVelMs.toFixed(2)} m/s` : "—"}</strong>
+                  <strong>{latestLift ? `${latestLift.bestMeanVelMs.toFixed(2)} m/s` : "-"}</strong>
                 </div>
                 <div>
                   <span>Peak Vel</span>
-                  <strong style={{ color: "#38bdf8" }}>
-                    {bestPeakVel !== null ? `${bestPeakVel.toFixed(2)} m/s` : "—"}
+                  <strong style={{ color: "#38d0f2" }}>
+                    {bestPeakVel !== null ? `${bestPeakVel.toFixed(2)} m/s` : "-"}
                   </strong>
                 </div>
                 <div>
                   <span>Avg Vel Loss</span>
-                  <strong style={{ color: (avgVelLoss ?? 0) >= 26 ? "#f97316" : undefined }}>
-                    {avgVelLoss !== null ? `${avgVelLoss}%` : "—"}
+                  <strong style={{ color: (avgVelLoss ?? 0) >= 26 ? "#f55422" : undefined }}>
+                    {avgVelLoss !== null ? `${avgVelLoss}%` : "-"}
                   </strong>
                 </div>
                 <div>
@@ -640,7 +1214,7 @@ export default function ProgressView({
 
               <TrendLineSvg
                 points={liftTrendPoints}
-                stroke={e1RmEntries.length > 0 ? "#22c55e" : "#f97316"}
+                stroke={e1RmEntries.length > 0 ? "#38d0f2" : "#f55422"}
                 unit={e1RmEntries.length > 0 ? weightUnit : "m/s"}
                 ariaLabel={e1RmEntries.length > 0 ? "Estimated 1RM trend chart" : "Mean velocity trend chart"}
                 invertNote={
@@ -721,50 +1295,50 @@ export default function ProgressView({
               <div className="recap-stats">
                 <div>
                   <span>Best Total Time</span>
-                  <strong style={{ color: "#38bdf8" }}>
-                    {bestSprintTime !== null ? `${bestSprintTime.toFixed(2)} s` : "—"}
+                  <strong style={{ color: "#38d0f2" }}>
+                    {bestSprintTime !== null ? `${bestSprintTime.toFixed(2)} s` : "-"}
                   </strong>
                 </div>
                 <div>
                   <span>Peak Speed</span>
                   <strong style={{ color: "var(--fa-green)" }}>
-                    {peakSprintKmh !== null ? `${peakSprintKmh.toFixed(1)} km/h` : "—"}
+                    {peakSprintKmh !== null ? `${peakSprintKmh.toFixed(1)} km/h` : "-"}
                   </strong>
                 </div>
                 <div>
                   <span>Peak m/s</span>
-                  <strong>{peakSprintMs !== null ? `${peakSprintMs.toFixed(2)} m/s` : "—"}</strong>
+                  <strong>{peakSprintMs !== null ? `${peakSprintMs.toFixed(2)} m/s` : "-"}</strong>
                 </div>
                 <div>
                   <span>Max Accel</span>
-                  <strong>{maxSprintAccel !== null ? `${maxSprintAccel.toFixed(2)} m/s²` : "—"}</strong>
+                  <strong>{maxSprintAccel !== null ? `${maxSprintAccel.toFixed(2)} m/s²` : "-"}</strong>
                 </div>
               </div>
 
               <div className="prog-mech-strip">
                 <div>
                   <span>Avg Cadence</span>
-                  <strong>{avgCadence !== null ? `${avgCadence.toFixed(2)} steps/s` : "—"}</strong>
+                  <strong>{avgCadence !== null ? `${avgCadence.toFixed(2)} steps/s` : "-"}</strong>
                 </div>
                 <div>
                   <span>Avg Stride</span>
-                  <strong>{avgStride !== null ? `${avgStride.toFixed(2)} m` : "—"}</strong>
+                  <strong>{avgStride !== null ? `${avgStride.toFixed(2)} m` : "-"}</strong>
                 </div>
                 <div>
                   <span>Avg GCT</span>
-                  <strong>{avgGct !== null ? `${avgGct} ms` : "—"}</strong>
+                  <strong>{avgGct !== null ? `${avgGct} ms` : "-"}</strong>
                   {anyGctLowConf && <span className="spr-gct-warn">&lt;120 fps est.</span>}
                 </div>
               </div>
 
               <TrendLineSvg
                 points={sprintTrendPoints}
-                stroke="#38bdf8"
+                stroke="#38d0f2"
                 unit={sprintFilter !== "all" || sprintDrills.length === 1 ? "s" : "km/h"}
                 ariaLabel="Sprint progression chart"
                 invertNote={
                   sprintFilter !== "all" || sprintDrills.length === 1
-                    ? "Total time (seconds — lower is faster)"
+                    ? "Total time (seconds, lower is faster)"
                     : "Peak speed (km/h) across mixed drills"
                 }
               />
@@ -779,7 +1353,7 @@ export default function ProgressView({
                       </span>
                     </div>
                     <div className="prog-history-metrics">
-                      <span style={{ color: "#38bdf8" }}>{s.totalSec.toFixed(2)} s</span>
+                      <span style={{ color: "#38d0f2" }}>{s.totalSec.toFixed(2)} s</span>
                       <span style={{ color: "var(--fa-green)" }}>{s.peakSpeedKmh.toFixed(1)} km/h</span>
                       <span className="muted">{s.maxAccelMs2.toFixed(2)} m/s²</span>
                     </div>
@@ -813,7 +1387,7 @@ export default function ProgressView({
               <div>
                 <span>28-Day Compliance</span>
                 <strong style={{ color: "var(--fa-green)" }}>
-                  {compliance28 !== null ? `${compliance28}%` : "—"}
+                  {compliance28 !== null ? `${compliance28}%` : "-"}
                 </strong>
               </div>
               <div>
@@ -822,7 +1396,7 @@ export default function ProgressView({
               </div>
               <div>
                 <span>Game Days (28d)</span>
-                <strong style={{ color: "#f59e0b" }}>{gameDays28}</strong>
+                <strong style={{ color: "#f5a623" }}>{gameDays28}</strong>
               </div>
               <div>
                 <span>Recovery Days (28d)</span>

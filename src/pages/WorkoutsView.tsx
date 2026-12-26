@@ -9,6 +9,7 @@ import {
   suggestNextLoad,
   TIER_OVERVIEWS,
 } from "../data/programSystem";
+import { getProgramByTierModel, peso } from "../data";
 import { kgToLb, lbToKg } from "../data/jumpPhysics";
 import type {
   AthleteProfileLocal,
@@ -47,7 +48,9 @@ export default function WorkoutsView({
   activeRunnerOpen,
   initialWeek,
   initialDay,
+  unlockedTiers = VALID_ATHLETE_TIERS,
   onChangeTier,
+  onUpgradeTier,
   onSetRecallLevel,
   onOpenRunner,
   onCloseRunner,
@@ -60,7 +63,9 @@ export default function WorkoutsView({
   activeRunnerOpen: boolean;
   initialWeek: 1 | 2 | 3 | 4;
   initialDay: 1 | 2 | 3 | 4 | 5;
+  unlockedTiers?: readonly AthleteTier[];
   onChangeTier: (tier: AthleteTier) => void;
+  onUpgradeTier?: (tier: AthleteTier) => void;
   onSetRecallLevel: (exerciseId: string, level: 1 | 2 | 3) => void;
   onOpenRunner: (week: 1 | 2 | 3 | 4, day: 1 | 2 | 3 | 4 | 5) => void;
   onCloseRunner: () => void;
@@ -389,6 +394,7 @@ export default function WorkoutsView({
               title={activeItem.variantTitle}
               pattern={activeItem.exercise.motionPattern}
               profileId={profile.id}
+              equipmentTrack={profile.equipmentTrack}
             />
 
             {/* Per-exercise Level Recall (L1 / L2 / L3) */}
@@ -422,7 +428,7 @@ export default function WorkoutsView({
                 <ul className="cues-list">
                   {activeItem.exercise.cues.map((c) => <li key={c}>{c}</li>)}
                 </ul>
-                <strong style={{ fontSize: "0.82rem", color: "#fbbf24" }}>Fix Common Faults</strong>
+                <strong style={{ fontSize: "0.82rem", color: "#f5c451" }}>Fix Common Faults</strong>
                 <ul className="cues-list">
                   {activeItem.exercise.commonFaults.map((f) => <li key={f}>{f}</li>)}
                 </ul>
@@ -564,6 +570,8 @@ export default function WorkoutsView({
         {VALID_ATHLETE_TIERS.map((t) => {
           const overview = TIER_OVERVIEWS[t];
           const active = profile.tier === t;
+          const locked = !unlockedTiers.includes(t);
+          const prog = getProgramByTierModel(t);
           return (
             <button
               key={t}
@@ -571,9 +579,14 @@ export default function WorkoutsView({
               role="tab"
               aria-selected={active}
               className="underline-tab"
-              onClick={() => onChangeTier(t)}
+              onClick={() => (locked ? onUpgradeTier?.(t) : onChangeTier(t))}
             >
               {overview.badge} · {overview.title}
+              {locked ? (
+                <span className="fx-locked-tag">
+                  <Icon name="lock" size={12} /> {peso(prog.price)}
+                </span>
+              ) : null}
             </button>
           );
         })}

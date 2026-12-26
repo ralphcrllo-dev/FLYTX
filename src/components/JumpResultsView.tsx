@@ -136,7 +136,7 @@ function AreaLineChart({
                 x={padL - 8}
                 y={yPos + 4}
                 textAnchor="end"
-                fill="rgba(220,224,218,0.52)"
+                fill="rgba(205,212,224,0.52)"
                 fontSize="11"
                 fontFamily="var(--fa-mono)"
               >
@@ -183,7 +183,7 @@ function AreaLineChart({
                 cx={c.x}
                 cy={c.y}
                 r={isSelected ? "5" : "3.5"}
-                fill={isSelected ? "#ffffff" : accentColor}
+                fill={isSelected ? "#f4f6fa" : accentColor}
                 stroke={accentColor}
                 strokeWidth="2"
               />
@@ -197,7 +197,7 @@ function AreaLineChart({
             x={c.x}
             y={height - 6}
             textAnchor="middle"
-            fill="rgba(220,224,218,0.55)"
+            fill="rgba(205,212,224,0.55)"
             fontSize="11"
           >
             {c.point.label}
@@ -357,8 +357,8 @@ export default function JumpResultsView({
           <div className="ja-stat-trio">
             <div className="ja-stat-card">
               <span>BEST</span>
-              <strong style={{ color: "#f97316" }}>
-                {verticalBestCm !== null ? formatVertVal(verticalBestCm) : "—"}
+              <strong style={{ color: "#f55422" }}>
+                {verticalBestCm !== null ? formatVertVal(verticalBestCm) : "--"}
               </strong>
               <small>
                 {bilateralVerticalRecords.length > 0
@@ -368,12 +368,12 @@ export default function JumpResultsView({
             </div>
             <div className="ja-stat-card">
               <span>LATEST</span>
-              <strong>{verticalLatest ? formatVertVal(verticalLatest.heightCm) : "—"}</strong>
+              <strong>{verticalLatest ? formatVertVal(verticalLatest.heightCm) : "--"}</strong>
               <small>{verticalLatest ? recordTagLabel(verticalLatest) : "no attempts"}</small>
             </div>
             <div className="ja-stat-card">
               <span>TODAY</span>
-              <strong>{verticalTodayAvgCm !== null ? formatVertVal(verticalTodayAvgCm) : "—"}</strong>
+              <strong>{verticalTodayAvgCm !== null ? formatVertVal(verticalTodayAvgCm) : "--"}</strong>
               <small>{verticalToday.length > 0 ? `${verticalToday.length} attempts` : "no attempts"}</small>
             </div>
           </div>
@@ -524,7 +524,7 @@ export default function JumpResultsView({
             </div>
             <AreaLineChart
               points={verticalDaily}
-              accentColor="#f97316"
+              accentColor="#f55422"
               fillId="jaVertAreaGrad"
               decimals={1}
               emptyLabel="No saved bilateral vertical attempts yet. Run a Vertical Test to chart your daily progress."
@@ -568,19 +568,19 @@ export default function JumpResultsView({
           <div className="ja-stat-trio">
             <div className="ja-stat-card">
               <span>BEST (FT/GCT)</span>
-              <strong style={{ color: "var(--fa-green)" }}>
-                {rsiBest !== null ? rsiBest.toFixed(2) : "—"}
+              <strong style={{ color: "var(--fx-state-cleared)" }}>
+                {rsiBest !== null ? rsiBest.toFixed(2) : "--"}
               </strong>
               <small>{dropRsiRecords.length > 0 ? `${dropRsiRecords.length} depth jumps` : "no attempts"}</small>
             </div>
             <div className="ja-stat-card">
               <span>LATEST</span>
-              <strong>{rsiLatest?.rsi ? rsiLatest.rsi.toFixed(2) : "—"}</strong>
+              <strong>{rsiLatest?.rsi ? rsiLatest.rsi.toFixed(2) : "--"}</strong>
               <small>{rsiLatest?.boxHeightCm ? formatBoxLabel(rsiLatest.boxHeightCm) : "no attempts"}</small>
             </div>
             <div className="ja-stat-card">
               <span>TODAY</span>
-              <strong>{rsiTodayAvg !== null ? rsiTodayAvg.toFixed(2) : "—"}</strong>
+              <strong>{rsiTodayAvg !== null ? rsiTodayAvg.toFixed(2) : "--"}</strong>
               <small>{rsiToday.length > 0 ? `${rsiToday.length} attempts` : "no attempts"}</small>
             </div>
           </div>
@@ -653,7 +653,7 @@ export default function JumpResultsView({
                       <div style={{ display: "grid", gap: "0.75rem", paddingTop: "0.65rem" }}>
                         <AreaLineChart
                           points={rsiPoints}
-                          accentColor="#22c55e"
+                          accentColor="#38d0f2"
                           fillId={`jaRsiArea_${group.boxHeightCm}`}
                           decimals={2}
                           emptyLabel="No RSI data for this box height yet."
@@ -666,11 +666,11 @@ export default function JumpResultsView({
                             return (
                               <div key={rec.id} className="ja-attempt-row">
                                 <div>
-                                  <strong style={{ color: "var(--fa-green)" }}>
-                                    RSI {rec.rsi?.toFixed(2) ?? "—"} <small style={{ opacity: 0.72, fontSize: "0.72rem" }}>FT/GCT</small>
+                                  <strong style={{ color: "var(--fx-state-cleared)" }}>
+                                    RSI {rec.rsi?.toFixed(2) ?? "--"} <small style={{ opacity: 0.72, fontSize: "0.72rem" }}>FT/GCT</small>
                                   </strong>
                                   <span>
-                                    GCT {gctMs !== null ? `${gctMs} ms` : "—"}
+                                    GCT {gctMs !== null ? `${gctMs} ms` : "--"}
                                     {isFast === true ? " (Fast SSC)" : isFast === false ? " (>250 ms)" : ""} · Flight{" "}
                                     {Math.round(rec.flightTimeSec * 1000)} ms · {formatVertVal(rec.heightCm)}
                                   </span>
@@ -697,7 +697,7 @@ export default function JumpResultsView({
                   <span className="mlab-formula-pill is-neutral">FT/GCT · Top 5 Avg</span>
                 </div>
                 <span className="muted" style={{ fontSize: "0.75rem" }}>
-                  Best {repeatBest?.toFixed(2) ?? "—"} · Latest {repeatLatest?.rsi?.toFixed(2) ?? "—"}
+                  Best {repeatBest?.toFixed(2) ?? "--"} · Latest {repeatLatest?.rsi?.toFixed(2) ?? "--"}
                 </span>
               </div>
               <div className="ja-attempt-list">
@@ -710,11 +710,11 @@ export default function JumpResultsView({
                     return (
                       <div key={rec.id} className="ja-attempt-row">
                         <div>
-                          <strong style={{ color: "#38bdf8" }}>
-                            RSI {rec.rsi?.toFixed(2) ?? "—"} (FT/GCT)
+                          <strong style={{ color: "#38d0f2" }}>
+                            RSI {rec.rsi?.toFixed(2) ?? "--"} (FT/GCT)
                           </strong>
                           <span>
-                            GCT {gctMs !== null ? `${gctMs} ms` : "—"}
+                            GCT {gctMs !== null ? `${gctMs} ms` : "--"}
                             {isFast === true ? " · Fast SSC" : isFast === false ? " · Slow SSC (>250 ms)" : ""} ·{" "}
                             {formatVertVal(rec.heightCm)} · {rec.fps} fps
                           </span>

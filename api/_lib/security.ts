@@ -561,7 +561,7 @@ export function validateBookingBody(
   const programId = pickEnum(body.programId, VALID_PROGRAM_IDS);
   const program = findCatalogProgram(programId);
   if (!programId || !program) {
-    return { ok: false, error: "Select a valid FA Zone training program." };
+    return { ok: false, error: "Select a valid FLYTX training program." };
   }
 
   const coachId = pickEnum(body.coachId, VALID_COACH_IDS) ?? program.defaultCoachId;
@@ -867,7 +867,7 @@ export function validateRegisterBody(body: Record<string, unknown>):
   | { ok: false; error: string } {
   const email = cleanText(body.email, 120).toLowerCase();
   if (!isValidStrictEmail(email)) {
-    return { ok: false, error: "Enter a valid email address for your FA Zone account." };
+    return { ok: false, error: "Enter a valid email address for your FLYTX account." };
   }
 
   const rawPassword = typeof body.password === "string" ? body.password : "";

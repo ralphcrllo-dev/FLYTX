@@ -43,10 +43,10 @@ export default function RecoveryView({
 
   const readinessColor =
     readiness.tendonStatus === "red"
-      ? "#ef4444"
+      ? "#ff5470"
       : readiness.tendonStatus === "amber"
-        ? "#f59e0b"
-        : "var(--fa-green)";
+        ? "#f5a623"
+        : "#38d0f2";
 
   const toggleHabit = (habitId: string) => {
     const exists = todayCheckin.completedHabits.includes(habitId);
@@ -68,7 +68,7 @@ export default function RecoveryView({
         <div style={{ display: "grid", gap: "0.45rem" }}>
           <h2 style={{ margin: 0, fontSize: "1.35rem", fontWeight: 800 }}>{readiness.headline}</h2>
           <span className="inline-status-chip" style={{ color: readinessColor }}>
-            {todayCheckin.manilaDate} · {readiness.tendonStatus.toUpperCase()} ZONE
+            {todayCheckin.manilaDate} · {readiness.tendonStatus === "green" ? "CLEARED" : readiness.tendonStatus.toUpperCase()} ZONE
           </span>
           <ul className="cues-list" style={{ margin: 0 }}>
             {readiness.recommendations.map((rec) => (
@@ -230,7 +230,7 @@ export default function RecoveryView({
               step={0.1}
               value={todayCheckin.hydrationLiters}
               onChange={(e) => onSaveCheckin({ hydrationLiters: Number(e.target.value) })}
-              style={{ width: "100%", accentColor: "#22c55e" }}
+              style={{ width: "100%", accentColor: "#f55422" }}
             />
           </div>
 
@@ -260,7 +260,7 @@ export default function RecoveryView({
             {recentCheckins.slice(-14).map((c) => (
               <div key={c.id} className="trend-strip__item">
                 <span>{c.manilaDate.slice(5)}</span>
-                <strong style={{ color: c.tendonStatus === "red" ? "#ef4444" : c.tendonStatus === "amber" ? "#f59e0b" : "var(--fa-green)" }}>
+                <strong style={{ color: c.tendonStatus === "red" ? "#ff5470" : c.tendonStatus === "amber" ? "#f5a623" : "#38d0f2" }}>
                   {c.readinessScore}%
                 </strong>
                 <small>{c.sleepHours}h</small>

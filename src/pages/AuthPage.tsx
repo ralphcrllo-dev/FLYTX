@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { MAX_ATHLETE_AGE, MIN_ATHLETE_AGE } from "../../shared/catalog";
+import FlytxLoader from "../components/FlytxLoader";
+import FlytxLogoMark from "../components/FlytxLogoMark";
 import { Icon } from "../components/Icons";
 import TurnstileWidget from "../components/TurnstileWidget";
 import { authPostAction, isValidStrictClientEmail, type PublicAthleteAccount } from "../lib/api";
@@ -235,10 +237,21 @@ export default function AuthPage({
 
   return (
     <div className="flow">
+      <FlytxLoader
+        mode="overlay"
+        visible={submitting}
+        label={
+          mode === "register"
+            ? "Creating FLYTX account"
+            : mode === "reset"
+              ? "Updating FLYTX password"
+              : "Signing in to FLYTX"
+        }
+      />
       <div className="flow-inner" style={{ maxWidth: "34rem" }}>
         <button type="button" className="flow-back" onClick={() => go("home")}>
           <Icon name="back" size={18} />
-          Back to FA Zone website
+          Back to FLYTX website
         </button>
 
         <div className="auth-card">
@@ -272,16 +285,24 @@ export default function AuthPage({
           </div>
 
           <div className="auth-card__head">
+            <div style={{ display: "inline-flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.35rem" }}>
+              <span className="fx-emblem-badge fx-emblem-badge--sm">
+                <FlytxLogoMark decorative width={20} height={16} />
+              </span>
+              <span className="brand-lockup__name" style={{ fontSize: "1.25rem" }}>
+                FLYTX
+              </span>
+            </div>
             <h1 className="auth-card__title">
               {mode === "register"
                 ? "Create your jump account"
                 : mode === "reset"
                   ? "Reset account password"
-                  : "Sign in to FA Zone App"}
+                  : "Sign in to FLYTX App"}
             </h1>
             <p className="muted" style={{ margin: 0, fontSize: "0.92rem", lineHeight: 1.55 }}>
               {mode === "register"
-                ? "Unpaid accounts can check their verification status anytime. Complete the one-time website payment (₱499) to unlock full online and offline training."
+                ? "Unpaid accounts can check their verification status anytime. Complete the one-time website payment (from ₱499, 60% OFF) to unlock full online and offline training."
                 : "Access your paid 3-Tier Jump Workouts, Jump & RSI Analyzer, and Recovery Fueling Plan."}
             </p>
           </div>
@@ -298,9 +319,9 @@ export default function AuthPage({
                 margin: 0,
                 padding: "0.75rem 0.9rem",
                 borderRadius: "var(--fa-radius-sm)",
-                background: "rgba(34, 197, 94, 0.1)",
-                border: "1px solid rgba(34, 197, 94, 0.35)",
-                color: "var(--fa-green)",
+                background: "rgba(56, 208, 242, 0.1)",
+                border: "1px solid rgba(56, 208, 242, 0.35)",
+                color: "var(--fx-state-cleared, #38d0f2)",
                 fontSize: "0.86rem",
               }}
             >
@@ -420,7 +441,7 @@ export default function AuthPage({
 
               {needsGuardian && (
                 <div className="guardian-box">
-                  <strong style={{ fontSize: "0.86rem", color: "#fbbf24" }}>
+                  <strong style={{ fontSize: "0.86rem", color: "var(--fx-state-warn, #f5a623)" }}>
                     Under-18 Parent / Guardian Consent Required
                   </strong>
                   <div className="field-row">

@@ -6,6 +6,7 @@ import {
   computeCatalogFees,
   DIGITAL_SLOT_LABEL,
   findCatalogProgram,
+  getTierRankForProgram,
   MAX_UNPAID_ACTIVE_HOLDS,
   TIME_SLOTS,
   type CoachId,
@@ -549,7 +550,7 @@ export async function getPublicSlotAvailability(
     }
   }
 
-  // Mutual exclusion on the physical Thunderbird court:
+  // Mutual exclusion on legacy shared slot modes (bypassed for DIGITAL_PROGRAM):
   // 1. Any active COURT_RENTAL blocks all coaching AND other court rentals at that hour.
   // 2. Any active coaching session blocks COURT_RENTAL (and blocks conflicting coaching programs).
   const slots: Record<string, { booked: number; remaining: number; blockedBy?: string }> = {};
@@ -1812,6 +1813,23 @@ export async function getAdminSnapshot(options?: { limit?: number; offset?: numb
   };
 }
 
+function pickHighestEntitledBooking(bookings: BookingRecord[]): BookingRecord | null {
+  let best: BookingRecord | null = null;
+  let bestRank = -1;
+  let bestTime = -1;
+  for (const b of bookings) {
+    if (!isBookingEntitled(b)) continue;
+    const rank = getTierRankForProgram(b.programId);
+    const ts = Date.parse(b.paidAt ?? b.createdAt) || 0;
+    if (rank > bestRank || (rank === bestRank && ts > bestTime)) {
+      best = b;
+      bestRank = rank;
+      bestTime = ts;
+    }
+  }
+  return best;
+}
+
 async function reconcileAccountPaidAccessAfterRevocation(booking: BookingRecord): Promise<void> {
   const cleanEmail = booking.email.trim().toLowerCase();
   const validEmail = isValidStrictEmail(cleanEmail);
@@ -1831,7 +1849,7 @@ async function reconcileAccountPaidAccessAfterRevocation(booking: BookingRecord)
     const matchedAccounts = await sbFetch<SbAthleteAccountRow[]>(`athlete_accounts?${accQs.toString()}`).catch(() => []);
     for (const accRow of matchedAccounts) {
       const bookings = await fetchBookingsForAccountIdentity(accRow.id, accRow.email);
-      const activePaid = bookings.find((b) => isBookingEntitled(b));
+      const activePaid = pickHighestEntitledBooking(bookings);
       const nextPatch = activePaid
         ? {
             has_paid_access: true,
@@ -1857,8 +1875,8 @@ async function reconcileAccountPaidAccessAfterRevocation(booking: BookingRecord)
   for (const acc of memAccounts) {
     if (acc.id === booking.accountId || (validEmail && acc.email.trim().toLowerCase() === cleanEmail)) {
       const accLower = acc.email.trim().toLowerCase();
-      const activePaid = memBookings.find(
-        (b) => (b.accountId === acc.id || b.email.trim().toLowerCase() === accLower) && isBookingEntitled(b)
+      const activePaid = pickHighestEntitledBooking(
+        memBookings.filter((b) => b.accountId === acc.id || b.email.trim().toLowerCase() === accLower)
       );
       if (activePaid) {
         acc.hasPaidAccess = true;
@@ -2243,13 +2261,17 @@ async function fetchBookingsForAccountIdentity(accountId: string, email: string)
 
 async function syncAndSerializeAccount(acc: AthleteAccountRecord): Promise<PublicAthleteAccount> {
   const bookings = await fetchBookingsForAccountIdentity(acc.id, acc.email);
-  const paidBooking = bookings.find((b) => isBookingEntitled(b));
+  const highestPaid = pickHighestEntitledBooking(bookings);
 
-  if (!acc.hasPaidAccess && paidBooking) {
+  if (
+    highestPaid &&
+    (!acc.hasPaidAccess ||
+      getTierRankForProgram(highestPaid.programId) > getTierRankForProgram(acc.paidProgramId))
+  ) {
     const nowIso = new Date().toISOString();
     acc.hasPaidAccess = true;
-    acc.paidProgramId = paidBooking.programId;
-    acc.paidAt = paidBooking.paidAt ?? nowIso;
+    acc.paidProgramId = highestPaid.programId;
+    acc.paidAt = highestPaid.paidAt ?? acc.paidAt ?? nowIso;
     acc.updatedAt = nowIso;
     if (getSupabaseConfig()) {
       const qs = new URLSearchParams({ id: `eq.${acc.id}` });
@@ -2319,7 +2341,7 @@ export async function createAthleteAccount(
   assertDatabaseReady();
   const cleanEmail = input.email.trim().toLowerCase();
   if (!isValidStrictEmail(cleanEmail)) {
-    return { ok: false, status: 400, error: "Enter a valid email address for your FA Zone account." };
+    return { ok: false, status: 400, error: "Enter a valid email address for your FLYTX account." };
   }
 
   return withKeyedLock(`acc-reg:${cleanEmail}`, async () => {
@@ -2618,29 +2640,43 @@ export async function grantAccountPaidAccessByBooking(booking: BookingRecord): P
   const cleanEmail = booking.email.trim().toLowerCase();
   const validEmail = isValidStrictEmail(cleanEmail);
 
+  const incomingRank = getTierRankForProgram(booking.programId);
+
   if (getSupabaseConfig()) {
-    const qs =
+    const filter: Record<string, string> | null =
       booking.accountId && validEmail
-        ? new URLSearchParams({ or: `(id.eq.${booking.accountId},email.eq."${cleanEmail}")` })
+        ? { or: `(id.eq.${booking.accountId},email.eq."${cleanEmail}")` }
         : booking.accountId
-          ? new URLSearchParams({ id: `eq.${booking.accountId}` })
+          ? { id: `eq.${booking.accountId}` }
           : validEmail
-            ? new URLSearchParams({ email: `eq.${cleanEmail}` })
+            ? { email: `eq.${cleanEmail}` }
             : null;
-    if (qs) {
-      await sbFetch(`athlete_accounts?${qs.toString()}`, {
-        method: "PATCH",
-        body: JSON.stringify({
-          has_paid_access: true,
-          paid_program_id: booking.programId,
-          paid_at: paidIso,
-          updated_at: new Date().toISOString(),
-        }),
-      }).catch(() => {});
+    if (filter) {
+      const accQs = new URLSearchParams({ select: "id,has_paid_access,paid_program_id,paid_at", ...filter });
+      const matched = await sbFetch<
+        Array<{ id: string; has_paid_access: boolean; paid_program_id: string | null; paid_at: string | null }>
+      >(`athlete_accounts?${accQs.toString()}`).catch(() => []);
+      const nowIso = new Date().toISOString();
+      for (const accRow of matched) {
+        const currentRank = accRow.has_paid_access ? getTierRankForProgram(accRow.paid_program_id) : 0;
+        if (accRow.has_paid_access && currentRank >= incomingRank) continue;
+        const patchQs = new URLSearchParams({ id: `eq.${accRow.id}` });
+        await sbFetch(`athlete_accounts?${patchQs.toString()}`, {
+          method: "PATCH",
+          body: JSON.stringify({
+            has_paid_access: true,
+            paid_program_id: booking.programId,
+            paid_at: paidIso,
+            updated_at: nowIso,
+          }),
+        }).catch(() => {});
+      }
     }
   } else {
     for (const acc of memAccounts) {
       if (acc.id === booking.accountId || (validEmail && acc.email.trim().toLowerCase() === cleanEmail)) {
+        const currentRank = acc.hasPaidAccess ? getTierRankForProgram(acc.paidProgramId) : 0;
+        if (acc.hasPaidAccess && currentRank >= incomingRank) continue;
         acc.hasPaidAccess = true;
         acc.paidProgramId = booking.programId;
         acc.paidAt = paidIso;

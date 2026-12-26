@@ -1,11 +1,19 @@
 import {
   CATALOG_PROGRAMS,
   computeCatalogFees,
+  computeDiscountMetrics,
   DIGITAL_SLOT_LABEL,
   findCatalogProgram,
   FLAGSHIP_PROGRAM_ID,
+  getProgramByTier,
+  getProgramIdForTier,
+  getTierRankForProgram,
+  getUnlockedTiersForProgram,
   isCourtRentalMode,
+  isTierUnlockedForProgram,
+  PROGRAM_ID_BY_TIER,
   TIME_SLOTS,
+  type AthleteTier,
   type CoachId,
   type PainTrackId,
   type PayMethodId,
@@ -16,10 +24,18 @@ import {
 import { getCoachById } from "./config";
 
 export {
+  computeDiscountMetrics,
   DIGITAL_SLOT_LABEL,
   FLAGSHIP_PROGRAM_ID,
+  getProgramByTier,
+  getProgramIdForTier,
+  getTierRankForProgram,
+  getUnlockedTiersForProgram,
   isCourtRentalMode,
+  isTierUnlockedForProgram,
+  PROGRAM_ID_BY_TIER,
   TIME_SLOTS,
+  type AthleteTier,
   type CoachId,
   type PainTrackId,
   type PayMethodId,
@@ -31,8 +47,15 @@ export {
 export interface BookingProgram {
   id: ProgramId;
   name: string;
+  tier: AthleteTier;
+  tierLabel: string;
   mode: ProgramMode;
   price: number;
+  regularPrice: number;
+  discountPercent: number;
+  savings: number;
+  badge: string;
+  featured?: boolean;
   duration: string;
   maxCapacity: number;
   includedGymCredits: number;
@@ -47,6 +70,8 @@ export interface BookingProgram {
 const PROGRAM_MARKETING: Record<
   ProgramId,
   {
+    badge: string;
+    featured?: boolean;
     blurb: string;
     detail: string;
     benefit: string;
@@ -55,26 +80,63 @@ const PROGRAM_MARKETING: Record<
   }
 > = {
   "jump-foundation": {
-    blurb: "Complete 3-Tier Vertical Jump App (Beginner, Intermediate & Advanced) running online and without internet connection, with camera RSI Analyzer and Sleep + Nutrition Fueling.",
-    detail: "One-Time Website Unlock · Works Online & Without Signal",
-    benefit: "All 3 Tiers · Motion Demos · Jump Analyzer · Fueling",
-    image: "/assets/photos/basketball-action.jpg",
+    badge: "TIER 1 · BEGINNER",
+    blurb: "Build clean landing absorption, tendon armor, and your first structured vertical jump cycle online or offline.",
+    detail: "One-Time Website Unlock · Beginner Track Included",
+    benefit: "Beginner 4-Wk · Motion Demos · Camera Lab · Fueling",
+    image: "/assets/photos/flight-albiso-dunk.jpg",
     deliverables: [
-      "Beginner, Intermediate & Advanced 4-Week x 5-Day Vertical Jump Plans (60 guided days)",
-      "36 original FA Zone exercises with 60fps biomechanical motion loops & Court / DB / Full Gym swaps",
-      "Built-in Camera Jump & RSI Analyzer (height cm/in, GCT, RSI, Sayers peak power)",
-      "Personalized Sleep Cycle Optimizer, PH Meal & Macro Engine & Joint Readiness Pain Swaps",
+      "Beginner 4-Week x 5-Day Jump Foundation plan (20 guided days, 35-55 contacts / wk)",
+      "38 guided FLYTX exercise sequences with 3-frame form demos & Court / Home DB / Full Gym swaps",
+      "Built-in Camera Jump, Lift VBT & Sprint Lab (height cm/in, GCT, RSI, peak power)",
+      "Sleep Cycle Optimizer, PH Meal & Macro Engine & Patellar / Achilles pain auto-swaps",
+      "Offline courtside PWA access after account unlock",
+    ],
+  },
+  "jump-intermediate": {
+    badge: "TIER 2 · MOST POPULAR",
+    featured: true,
+    blurb: "Convert gym force into faster takeoff impulse with strength-to-jump contrast lifts and penultimate approach rhythm.",
+    detail: "One-Time Website Unlock · Beginner + Intermediate Included",
+    benefit: "Beginner + Intermediate · Contrast Power · Camera Lab",
+    image: "/assets/photos/flight-albiso-dunk.jpg",
+    deliverables: [
+      "Everything in Beginner plus Intermediate 4-Week Force & Elastic Power plan (60-85 contacts / wk)",
+      "38 guided FLYTX exercise sequences with 3-frame form demos & Court / Home DB / Full Gym swaps",
+      "Built-in Camera Jump, Lift VBT & Sprint Lab (height cm/in, GCT, RSI, peak power)",
+      "Sleep Cycle Optimizer, PH Meal & Macro Engine & Patellar / Achilles pain auto-swaps",
+      "Offline courtside PWA access after account unlock",
+    ],
+  },
+  "jump-advanced": {
+    badge: "TIER 3 · ALL 3 TIERS",
+    blurb: "Unlock all 60 guided days with sub-200 ms depth rebounds, French Contrast pairings, and Week 4 CNS taper peaks.",
+    detail: "One-Time Website Unlock · All 3 Tiers Unlocked",
+    benefit: "All 3 Tiers · 60 Guided Days · French Contrast · Taper",
+    image: "/assets/photos/flight-albiso-dunk.jpg",
+    deliverables: [
+      "All 3 Tiers unlocked: Beginner, Intermediate & Advanced (60 guided days, 70-100 contacts / wk)",
+      "Sub-200 ms depth rebounds, French Contrast pairings & Week 4 CNS jump re-test taper",
+      "38 guided FLYTX exercise sequences with 3-frame form demos & Court / Home DB / Full Gym swaps",
+      "Built-in Camera Jump, Lift VBT & Sprint Lab + Sleep & PH Fueling + Pain Auto-Swaps",
+      "Offline courtside PWA access with lifetime account unlock",
     ],
   },
 };
 
 export const BOOKING_PROGRAMS: BookingProgram[] = CATALOG_PROGRAMS.map((cat) => {
   const mkt = PROGRAM_MARKETING[cat.id];
+  const discount = computeDiscountMetrics(cat.pricePhp, cat.regularPricePhp);
   return {
     id: cat.id,
     name: cat.name,
+    tier: cat.tier,
+    tierLabel: cat.tierLabel,
     mode: cat.mode,
     price: cat.pricePhp,
+    regularPrice: cat.regularPricePhp,
+    discountPercent: discount.discountPercent,
+    savings: discount.savingsPhp,
     duration: cat.duration,
     maxCapacity: cat.maxCapacity,
     includedGymCredits: cat.includedGymCredits,
@@ -82,6 +144,10 @@ export const BOOKING_PROGRAMS: BookingProgram[] = CATALOG_PROGRAMS.map((cat) => 
     ...mkt,
   };
 });
+
+export function getProgramByTierModel(tier: AthleteTier): BookingProgram {
+  return BOOKING_PROGRAMS.find((p) => p.tier === tier) ?? BOOKING_PROGRAMS[0]!;
+}
 
 export const FLAGSHIP_PROGRAM: BookingProgram = BOOKING_PROGRAMS[0]!;
 
@@ -134,14 +200,14 @@ export const PAY_METHODS: PayMethod[] = [
     id: "qrph",
     name: "QR Ph Merchant Transfer (GCash, Maya, BPI, UnionBank, GoTyme)",
     badge: "0% Extra Fee · Recommended",
-    hint: "Scan the FA Zone QR or transfer via any PH bank/e-wallet app, then enter your reference number below.",
+    hint: "Scan the FLYTX QR or transfer via any PH bank/e-wallet app, then enter your reference number below.",
     athleteFeeRate: 0,
     fixedFeePhp: 0,
     recommended: true,
     steps: [
-      "Scan the FA Zone QR Ph code (or send manually to 09087097157 on GCash, Maya, or any bank/e-wallet)",
+      "Scan the FLYTX QR Ph code (or send manually to 09087097157 on GCash, Maya, or any bank/e-wallet)",
       "Save a screenshot of your confirmation and copy the Transaction Reference Number",
-      "Enter your reference number here so our team verifies and unlocks your FA Zone account lifetime access",
+      "Enter your reference number here so our team verifies and unlocks your FLYTX account lifetime access",
     ],
   },
   {
@@ -152,7 +218,7 @@ export const PAY_METHODS: PayMethod[] = [
     athleteFeeRate: 0,
     fixedFeePhp: 0,
     steps: [
-      "Open GCash and send the exact peso amount using the FA Zone QR or account number",
+      "Open GCash and send the exact peso amount using the FLYTX QR or account number",
       "Copy the 13-digit GCash Reference Number from your receipt",
       "Submit your reference below so our team verifies and unlocks your account",
     ],
@@ -165,9 +231,9 @@ export const PAY_METHODS: PayMethod[] = [
     athleteFeeRate: 0,
     fixedFeePhp: 0,
     steps: [
-      "Open Maya and scan the FA Zone QR code",
+      "Open Maya and scan the FLYTX QR code",
       "Copy the Maya Transaction Reference ID after sending",
-      "Paste the reference below to unlock full FA Zone App access upon verification",
+      "Paste the reference below to unlock full FLYTX App access upon verification",
     ],
   },
   {
@@ -193,7 +259,7 @@ export const PAY_METHODS: PayMethod[] = [
     steps: [
       "Proceed to PayMongo Hosted Checkout on the next screen",
       "Authorize with Visa or Mastercard via 3DS verification",
-      "Your FA Zone account unlocks full training access right after PayMongo confirms",
+      "Your FLYTX account unlocks full training access right after PayMongo confirms",
     ],
   },
 ];
@@ -327,7 +393,7 @@ export const PAIN_TRACKS: PainTrackProtocol[] = [
     painRangeLabel: "0-2 / 10 Tendon Load",
     targetIssue: "Healthy tendons ready for high-velocity plyometrics and contrast lifts",
     leadCoachId: "ralph",
-    summary: "Full approach jump volume, depth jumps, and heavy contrast sets inside the FA Zone App.",
+    summary: "Full approach jump volume, depth jumps, and heavy contrast sets inside the FLYTX App.",
   },
   {
     id: "patellar",
@@ -456,8 +522,8 @@ export function analyzeJumpDeficit(input: DeficitInput): DeficitAnalysisResult {
       headline: "Primary Limiter: Tendon Pain Inhibition",
       diagnosis: `Your tendon pain score (${pain}/10) causes your nervous system to brake during takeoff and landing. Clearing pain comes first.`,
       prescription:
-        "Unlock the FA Zone App and begin Tier 1 (Beginner) with Spanish Squat Isometric auto-swaps active before advancing to depth drops.",
-      recommendedProgramId: "jump-foundation",
+        "Unlock the FLYTX App and begin Tier 1 (Beginner) with Spanish Squat Isometric auto-swaps active before advancing to depth drops.",
+      recommendedProgramId: getProgramIdForTier(recommendedTier),
       recommendedCoachId: "flight",
       recommendedPainTrackId: "patellar",
       percentileRank,
@@ -472,8 +538,8 @@ export function analyzeJumpDeficit(input: DeficitInput): DeficitAnalysisResult {
       headline: "Primary Limiter: Lower-Body Force Deficit",
       diagnosis: `Your squat-to-bodyweight ratio is ${strengthRatio}x BW (target: ${targetStrengthRatio}x BW). Adding force potential raises your jump ceiling fastest.`,
       prescription:
-        `Start with the ${recommendedTier.toUpperCase()} Track inside the FA Zone App focusing on pause force squats, trap-bar contrast pulls, and clean single-leg work.`,
-      recommendedProgramId: "jump-foundation",
+        `Start with the ${recommendedTier.toUpperCase()} Track inside the FLYTX App focusing on pause force squats, trap-bar contrast pulls, and clean single-leg work.`,
+      recommendedProgramId: getProgramIdForTier(recommendedTier),
       recommendedCoachId: "flight",
       recommendedPainTrackId: "healthy",
       percentileRank,
@@ -488,8 +554,8 @@ export function analyzeJumpDeficit(input: DeficitInput): DeficitAnalysisResult {
       headline: "Primary Limiter: Approach-to-Standing Conversion Deficit",
       diagnosis: `Your running approach adds +${approachGapCm} cm (+${approachGapIn} in) above your standing jump (target: +15.2 cm / +6.0 in).`,
       prescription:
-        `Run the ${recommendedTier.toUpperCase()} Track Day 2 penultimate gather progressions with 60fps motion demos inside the FA Zone App.`,
-      recommendedProgramId: "jump-foundation",
+        `Run the ${recommendedTier.toUpperCase()} Track Day 2 penultimate gather progressions with 60fps motion demos inside the FLYTX App.`,
+      recommendedProgramId: getProgramIdForTier(recommendedTier),
       recommendedCoachId: "ralph",
       recommendedPainTrackId: "healthy",
       percentileRank,
@@ -503,8 +569,8 @@ export function analyzeJumpDeficit(input: DeficitInput): DeficitAnalysisResult {
     headline: "Primary Limiter: Reactive Tendon Elasticity (RSI) Deficit",
     diagnosis: `Your strength base (${strengthRatio}x BW) outpaces reactive elastic recoil. Cutting ground contact time unlocks higher flight.`,
     prescription:
-      `Select the ${recommendedTier.toUpperCase()} Track inside the FA Zone App for stiff-ankle pogos, sub-200 ms depth rebounds, and Drop Jump RSI checks.`,
-    recommendedProgramId: "jump-foundation",
+      `Select the ${recommendedTier.toUpperCase()} Track inside the FLYTX App for stiff-ankle pogos, sub-200 ms depth rebounds, and Drop Jump RSI checks.`,
+    recommendedProgramId: getProgramIdForTier(recommendedTier),
     recommendedCoachId: "chen",
     recommendedPainTrackId: "healthy",
     percentileRank,

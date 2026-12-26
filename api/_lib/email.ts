@@ -187,7 +187,7 @@ async function sendViaSmtpTls(
         if (step === "greeting") {
           if (code !== 220) return finish({ ok: false, error: `SMTP greeting failed: ${line}` });
           step = "ehlo";
-          socket.write("EHLO fazone.local\r\n");
+          socket.write("EHLO flytx.local\r\n");
         } else if (step === "ehlo") {
           if (code !== 250) return finish({ ok: false, error: `SMTP EHLO failed: ${line}` });
           step = "auth";
@@ -288,7 +288,7 @@ function getAppOrigin(): string {
   if (configured && /^https?:\/\/[^/]+$/i.test(configured)) return configured;
   const vercelUrl = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim() || process.env.VERCEL_URL?.trim();
   if (vercelUrl) return `https://${vercelUrl.replace(/^https?:\/\//i, "")}`;
-  return "https://fazone-web.vercel.app";
+  return "https://flytx.vercel.app";
 }
 
 function renderEmailShell(title: string, bodyHtml: string): string {

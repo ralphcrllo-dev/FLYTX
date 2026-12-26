@@ -1,4 +1,4 @@
-# FA Zone Operations & Configuration Notes
+# FLYTX Operations & Configuration Notes
 
 ## Routes (Hash-based SPA)
 `#/` home showcase · `#/login` sign in · `#/register` create account · `#/enroll` one-time enrollment intake · `#/payment` online checkout · `#/success` payment pass ticket · `#/app` paid Training App (online & offline PWA) · `#/measure` Jump & RSI Analyzer · `#/deficit` Free Deficit Test · `#/contact` inquiry · `#/admin` Coach Admin
